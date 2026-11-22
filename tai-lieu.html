@@ -640,6 +640,7 @@ select option {
   box-shadow: 0 8px 18px -10px rgba(198, 40, 40, .5);
 }
 .report-stamp b { display: block; font: 800 32px/1 var(--serif); }
+.report-stamp.is-pending b { font-size: 18px; line-height: 1.2; }
 .report-stamp span { font: 18px/1 var(--hand); }
 
 .report-scores-grid {
@@ -652,7 +653,9 @@ select option {
 .r-box.highlight { border-color: var(--ink); background: #fffdf4; box-shadow: 0 8px 20px -14px rgba(101, 15, 18, .6); }
 .r-box .r-label { font: 600 12.5px/1.2 var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); white-space: nowrap; }
 .r-box .r-val { font: 800 28px/1.1 var(--serif); color: var(--ink-deep); margin: 8px 0 4px; white-space: nowrap; }
+.r-box .r-val.is-pending { font: 700 19px/1.2 var(--sans); color: #8c5a00; }
 .r-box.highlight .r-val { color: var(--ink); }
+.r-box.highlight .r-val.is-pending { color: #8c5a00; }
 .r-box .r-sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .report-comment {
@@ -664,7 +667,7 @@ select option {
 
 /* Score Table - Single-line cells */
 .score-table-wrap {
-  margin-top: 22px; overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: #fff;
+  margin-top: 22px; max-height: 540px; overflow: auto; border: 1px solid var(--line); border-radius: 16px; background: #fff;
 }
 table.score-table {
   width: 100%; border-collapse: collapse; font-size: 14.5px; text-align: left;
@@ -672,6 +675,7 @@ table.score-table {
 table.score-table th {
   background: var(--paper-2); color: var(--ink-deep); font: 700 13.5px/1.2 var(--sans);
   padding: 13px 14px; border-bottom: 1px solid var(--line); white-space: nowrap;
+  position: sticky; top: 0; z-index: 2;
 }
 table.score-table td {
   padding: 12px 14px; border-bottom: 1px solid #f0e8dc; vertical-align: middle; white-space: nowrap;
@@ -686,6 +690,13 @@ table.score-table tbody tr.selected { background: #fff6d6; }
 .score-num { font: 700 15.5px/1 var(--serif); color: var(--text); white-space: nowrap; }
 .score-num.high { color: var(--ink); background: var(--hl); padding: 3px 7px; border-radius: 6px; }
 .score-num.good { color: var(--green); }
+.score-pending {
+  display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+  font: 600 12px/1.1 var(--sans); background: #fff3d6; color: #8c5a00;
+  border: 1px solid #ead29c; white-space: nowrap;
+}
+.score-empty { color: var(--muted); font-weight: 500; }
+.score-sep { color: var(--muted); margin: 0 2px; }
 .rank-badge {
   display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px;
   font: 600 12.5px/1 var(--sans); white-space: nowrap;
@@ -693,6 +704,8 @@ table.score-table tbody tr.selected { background: #fff6d6; }
 .rank-badge.xs { background: #fde8e8; color: var(--ink); }
 .rank-badge.gioi { background: #e6f4ea; color: var(--green); }
 .rank-badge.kha { background: #e8f0fe; color: var(--blue); }
+.rank-badge.try { background: #f3ece3; color: var(--ink-soft); }
+.rank-badge.pending { background: #fff3d6; color: #8c5a00; }
 .anon-pill {
   display: inline-flex; align-items: center; gap: 4px; font: 600 11.5px/1 var(--sans);
   padding: 3px 7px; border-radius: 999px; background: #efe6d8; color: var(--muted); margin-left: 6px; white-space: nowrap;
@@ -2389,8 +2402,8 @@ footer { margin-top: 96px; padding: 36px 0 calc(36px + env(safe-area-inset-botto
               <th>Mã HS</th>
               <th>Họ và tên</th>
               <th>Lớp · Trường</th>
-              <th>Giữa kì (GK1 · GK2)</th>
-              <th>Cuối kì (CK1 · CK2)</th>
+              <th id="th-gk-exam">Giữa kì (GK1 · GK2)</th>
+              <th id="th-ck-exam">Cuối kì (CK1 · CK2)</th>
               <th id="th-special-exam">Thi THPT QG / 9 vào 10</th>
               <th>Đánh giá</th>
               <th>Chi tiết</th>
@@ -2800,25 +2813,25 @@ footer { margin-top: 96px; padding: 36px 0 calc(36px + env(safe-area-inset-botto
           <div class="form-grid">
             <div class="form-field">
               <label for="ed-gk1">Điểm Giữa kì 1 (GK1)</label>
-              <input type="number" step="0.01" min="0" max="10" id="ed-gk1" required>
+              <input type="text" inputmode="decimal" id="ed-gk1" placeholder="VD: 8.5 hoặc Đợi cập nhập">
             </div>
             <div class="form-field">
               <label for="ed-ck1">Điểm Cuối kì 1 (CK1)</label>
-              <input type="number" step="0.01" min="0" max="10" id="ed-ck1" required>
+              <input type="text" inputmode="decimal" id="ed-ck1" placeholder="Để trống nếu chưa có">
             </div>
             <div class="form-field">
               <label for="ed-gk2">Điểm Giữa kì 2 (GK2)</label>
-              <input type="number" step="0.01" min="0" max="10" id="ed-gk2" required>
+              <input type="text" inputmode="decimal" id="ed-gk2" placeholder="Để trống nếu chưa có">
             </div>
           </div>
           <div class="form-grid">
             <div class="form-field">
               <label for="ed-ck2">Điểm Cuối kì 2 (CK2)</label>
-              <input type="number" step="0.01" min="0" max="10" id="ed-ck2" required>
+              <input type="text" inputmode="decimal" id="ed-ck2" placeholder="Để trống nếu chưa có">
             </div>
             <div class="form-field">
               <label for="ed-special">Điểm Thi THPT QG / 9 vào 10</label>
-              <input type="number" step="0.01" min="0" max="10" id="ed-special" required>
+              <input type="text" inputmode="decimal" id="ed-special" placeholder="Để trống nếu chưa có">
             </div>
             <div class="form-field">
               <label for="ed-detail">Chi tiết thành phần (P1 / P2 / P3)</label>
@@ -2883,8 +2896,22 @@ footer { margin-top: 96px; padding: 36px 0 calc(36px + env(safe-area-inset-botto
       <div class="admin-box">
         <h4>Nhập nhanh nhiều học sinh từ Excel / Google Sheets</h4>
         <div class="form-field">
-          <label for="bulk-tsv">Cấu trúc: Mã HS [Tab] Họ tên [Tab] Lớp [Tab] GK1 [Tab] CK1 [Tab] GK2 [Tab] CK2 [Tab] Thi QG/9v10:</label>
-          <textarea id="bulk-tsv" rows="2" placeholder="HS017&#9;Học sinh Nháp 17&#9;12A&#9;8.8&#9;9.0&#9;9.0&#9;9.2&#9;9.4"></textarea>
+          <label for="bulk-tsv">Cấu trúc: Mã HS [Tab] Họ tên [Tab] Lớp [Tab] Trường [Tab] GK1 [Tab] CK1 [Tab] GK2 [Tab] CK2 [Tab] Thi QG/9v10 (bỏ trống kỳ chưa thi; GK1 có thể ghi Đợi cập nhập):</label>
+          <textarea id="bulk-tsv" rows="3" placeholder="HS017&#9;Học sinh Nháp 17&#9;12&#9;THPT Quốc Học Quy Nhơn&#9;8.8"></textarea>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:8px">
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;color:var(--ink-deep)">
+              <input type="checkbox" id="bulk-replace-all">
+              <span>Thay thế toàn bộ DS hiện có</span>
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;color:var(--green)">
+              <input type="checkbox" id="bulk-visible" checked>
+              <span>Bật Hiện bảng &amp; Cho tìm</span>
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;color:var(--ink)">
+              <input type="checkbox" id="bulk-anon">
+              <span>Bật Ẩn danh tên</span>
+            </label>
+          </div>
           <button type="button" class="btn ghost sm" id="btn-import-tsv" style="margin-top:8px">Nhập dữ liệu dán từ Excel</button>
         </div>
       </div>
@@ -3764,7 +3791,14 @@ function inferColAndGradeFromName(name) {
 function formatClassDisplayLabel(name) {
   const clean = String(name || "").trim();
   if (!clean) return "";
-  return /^l[ơớo]p\s+/i.test(clean) ? clean : `Lớp ${clean}`;
+  if (/^\d+$/.test(clean)) return `Khối ${clean}`;
+  return /^(?:l[ơớo]p|kh[ốo]i)\s+/i.test(clean) ? clean : `Lớp ${clean}`;
+}
+
+function formatStudentClassCell(cls) {
+  const clean = String(cls || "").trim();
+  if (!clean) return "";
+  return /^\d+$/.test(clean) ? `Khối ${clean}` : clean;
 }
 
 function classMatchesFilter(studentCls, filterCls) {
@@ -4070,10 +4104,77 @@ function vnNorm(str) {
     .trim();
 }
 
+function parseOptionalScore(raw) {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
+  const s = String(raw).trim();
+  if (!s || s === "-" || s === "—") return null;
+  const n = Number(s.replace(",", "."));
+  if (Number.isFinite(n) && n >= 0 && n <= 10) return n;
+  return s;
+}
+
+function toScoreNumber(val) {
+  if (val === null || val === undefined || val === "") return null;
+  if (typeof val === "number") return Number.isFinite(val) ? val : null;
+  const n = Number(String(val).trim().replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
+
+function isPendingScore(val) {
+  return typeof val === "string" && val.trim().length > 0 && toScoreNumber(val) === null;
+}
+
+function hasScoreValue(val) {
+  return toScoreNumber(val) !== null || isPendingScore(val);
+}
+
+function formatScoreText(val, suffix = "") {
+  const n = toScoreNumber(val);
+  if (n !== null) return `${n}${suffix}`;
+  if (isPendingScore(val)) return String(val).trim();
+  return "—";
+}
+
+function formatScoreHtml(val, suffix = "") {
+  const n = toScoreNumber(val);
+  if (n !== null) {
+    const cls = n >= 9 ? "high" : (n >= 8 ? "good" : "");
+    return `<span class="score-num ${cls}">${n}${suffix}</span>`;
+  }
+  if (isPendingScore(val)) {
+    return `<span class="score-pending">${escapeHtmlAttr(String(val).trim())}</span>`;
+  }
+  return `<span class="score-empty">—</span>`;
+}
+
+function formatScorePairHtml(s1, s2, showSecond = true) {
+  if (!showSecond) return formatScoreHtml(s1);
+  const h1 = hasScoreValue(s1);
+  const h2 = hasScoreValue(s2);
+  if (!h1 && !h2) return `<span class="score-empty">—</span>`;
+  if (h1 && !h2) return formatScoreHtml(s1);
+  return `${formatScoreHtml(s1)} <span class="score-sep">·</span> ${formatScoreHtml(s2)}`;
+}
+
+function getStudentNumericScores(st) {
+  return [st.gk1, st.ck1, st.gk2, st.ck2, st.special]
+    .map(toScoreNumber)
+    .filter(n => n !== null);
+}
+
+function getBestStudentScore(st) {
+  const nums = getStudentNumericScores(st);
+  return nums.length ? Math.max(...nums) : null;
+}
+
 function getRankInfo(score) {
-  if (score >= 9.0) return { label: "Xuất sắc (9+)", cls: "xs" };
-  if (score >= 8.0) return { label: "Giỏi (8+)", cls: "gioi" };
-  return { label: "Khá – Tiến bộ", cls: "kha" };
+  const n = toScoreNumber(score);
+  if (n === null) return { label: "Đợi cập nhập", cls: "pending" };
+  if (n >= 9.0) return { label: "Xuất sắc (9+)", cls: "xs" };
+  if (n >= 8.0) return { label: "Giỏi (8+)", cls: "gioi" };
+  if (n >= 6.5) return { label: "Khá", cls: "kha" };
+  return { label: "Đang tiến bộ", cls: "try" };
 }
 
 const UI_ICONS = {
@@ -4188,42 +4289,96 @@ function renderReportCard(st) {
 
   const isTHPT = st.grade >= 10;
   const specialTitle = isTHPT ? "Thi thử THPT Quốc Gia" : "Thi thử Tuyển sinh 9 vào 10";
+  const specialShort = isTHPT ? "Thi THPT Quốc Gia" : "Thi 9 vào 10";
 
-  let stampScore = st.special;
-  let stampLabel = isTHPT ? "Thi THPT Quốc Gia" : "Thi 9 vào 10";
+  let stampVal = null;
+  let stampLabel = specialShort;
   if (activeExamTab === "giuaki") {
-    stampScore = st.gk2;
-    stampLabel = "Điểm Giữa kì 2";
+    if (hasScoreValue(st.gk2)) { stampVal = st.gk2; stampLabel = "Điểm Giữa kì 2"; }
+    else { stampVal = st.gk1; stampLabel = "Điểm Giữa kì 1"; }
   } else if (activeExamTab === "cuoiki") {
-    stampScore = st.ck2;
-    stampLabel = "Điểm Cuối kì 2";
+    if (hasScoreValue(st.ck2)) { stampVal = st.ck2; stampLabel = "Điểm Cuối kì 2"; }
+    else { stampVal = st.ck1; stampLabel = "Điểm Cuối kì 1"; }
+  } else {
+    const candidates = [
+      [st.special, specialShort],
+      [st.ck2, "Điểm Cuối kì 2"],
+      [st.gk2, "Điểm Giữa kì 2"],
+      [st.ck1, "Điểm Cuối kì 1"],
+      [st.gk1, "Điểm Giữa kì 1"]
+    ];
+    const picked = candidates.find(([v]) => hasScoreValue(v));
+    if (picked) {
+      stampVal = picked[0];
+      stampLabel = picked[1];
+    } else {
+      stampVal = null;
+      stampLabel = "Điểm Giữa kì 1";
+    }
   }
 
-  document.getElementById("rc-main-score").textContent = `${stampScore}đ`;
+  const stampNum = toScoreNumber(stampVal);
+  const stampWrap = document.querySelector(".report-stamp");
+  if (stampWrap) stampWrap.classList.toggle("is-pending", stampNum === null);
+  document.getElementById("rc-main-score").textContent = stampNum !== null
+    ? `${stampNum}đ`
+    : (isPendingScore(stampVal) ? String(stampVal).trim() : "—");
   document.getElementById("rc-main-label").textContent = stampLabel;
-  document.getElementById("rc-note").textContent = st.note || "Chăm chỉ, nắm vững kiến thức trọng tâm.";
+
+  const nums = getStudentNumericScores(st);
+  const avgNum = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null;
+  const bestScore = getBestStudentScore(st);
+  const rankInfo = getRankInfo(bestScore);
+
+  document.getElementById("rc-note").textContent = st.note || (
+    nums.length
+      ? "Đang cập nhật nhận xét và kết quả các kỳ tiếp theo."
+      : "Điểm Giữa kì 1 đang đợi cập nhập."
+  );
+
+  const renderPairBox = (label, v1, v2, k1, k2, isHL) => {
+    const h1 = hasScoreValue(v1);
+    const h2 = hasScoreValue(v2);
+    let valHtml = `<div class="r-val">—</div>`;
+    let subHtml = `${k1} · ${k2}: Chưa cập nhật`;
+    if (h1 && h2) {
+      valHtml = `<div class="r-val" style="display:inline-flex;align-items:center;gap:6px">${escapeHtmlAttr(formatScoreText(v1))} <span style="display:inline-flex;align-items:center;color:var(--muted)">${ico("arrowRight")}</span> ${escapeHtmlAttr(formatScoreText(v2))}</div>`;
+      subHtml = `${k1}: <b>${escapeHtmlAttr(formatScoreText(v1, "đ"))}</b> · ${k2}: <b>${escapeHtmlAttr(formatScoreText(v2, "đ"))}</b>`;
+    } else if (h1) {
+      const pend = isPendingScore(v1);
+      valHtml = `<div class="r-val${pend ? " is-pending" : ""}">${escapeHtmlAttr(formatScoreText(v1, "đ"))}</div>`;
+      subHtml = `${k1}: <b>${escapeHtmlAttr(formatScoreText(v1, "đ"))}</b> · ${k2}: Chưa thi`;
+    } else if (h2) {
+      const pend = isPendingScore(v2);
+      valHtml = `<div class="r-val${pend ? " is-pending" : ""}">${escapeHtmlAttr(formatScoreText(v2, "đ"))}</div>`;
+      subHtml = `${k1}: Chưa có · ${k2}: <b>${escapeHtmlAttr(formatScoreText(v2, "đ"))}</b>`;
+    }
+    return `
+      <div class="r-box ${isHL ? "highlight" : ""}">
+        <div class="r-label">${label}</div>
+        ${valHtml}
+        <div class="r-sub">${subHtml}</div>
+      </div>
+    `;
+  };
+
+  const hasSp = hasScoreValue(st.special);
+  const spPending = isPendingScore(st.special);
+  const hasOnlyGK = hasScoreValue(st.gk1) && !hasScoreValue(st.ck1) && !hasScoreValue(st.ck2) && !hasSp;
 
   const boxesEl = document.getElementById("rc-boxes");
   boxesEl.innerHTML = `
-    <div class="r-box ${activeExamTab === 'giuaki' ? 'highlight' : ''}">
-      <div class="r-label">Điểm Giữa Kì</div>
-      <div class="r-val" style="display:inline-flex;align-items:center;gap:6px">${st.gk1} <span style="display:inline-flex;align-items:center;color:var(--muted)">${ico("arrowRight")}</span> ${st.gk2}</div>
-      <div class="r-sub">GK1: <b>${st.gk1}đ</b> · GK2: <b>${st.gk2}đ</b></div>
-    </div>
-    <div class="r-box ${activeExamTab === 'cuoiki' ? 'highlight' : ''}">
-      <div class="r-label">Điểm Cuối Kì</div>
-      <div class="r-val" style="display:inline-flex;align-items:center;gap:6px">${st.ck1} <span style="display:inline-flex;align-items:center;color:var(--muted)">${ico("arrowRight")}</span> ${st.ck2}</div>
-      <div class="r-sub">CK1: <b>${st.ck1}đ</b> · CK2: <b>${st.ck2}đ</b></div>
-    </div>
-    <div class="r-box ${(activeExamTab === 'thptqg' || activeExamTab === 'ts10' || activeExamTab === 'all') ? 'highlight' : ''}">
+    ${renderPairBox("Điểm Giữa Kì", st.gk1, st.gk2, "GK1", "GK2", activeExamTab === "giuaki" || (activeExamTab === "all" && hasOnlyGK))}
+    ${renderPairBox("Điểm Cuối Kì", st.ck1, st.ck2, "CK1", "CK2", activeExamTab === "cuoiki")}
+    <div class="r-box ${(activeExamTab === "thptqg" || activeExamTab === "ts10" || (activeExamTab === "all" && hasSp)) ? "highlight" : ""}">
       <div class="r-label">${specialTitle}</div>
-      <div class="r-val">${st.special}đ</div>
-      <div class="r-sub">${escapeHtmlAttr(st.detail || (isTHPT ? 'Cấu trúc 3 phần Bộ GD&ĐT' : 'Tự luận Đại số & Hình học'))}</div>
+      <div class="r-val${spPending ? " is-pending" : ""}">${hasSp ? escapeHtmlAttr(formatScoreText(st.special, "đ")) : "—"}</div>
+      <div class="r-sub">${escapeHtmlAttr(st.detail || (hasSp ? (isTHPT ? "Cấu trúc 3 phần Bộ GD&ĐT" : "Tự luận Đại số & Hình học") : "Chưa có kết quả"))}</div>
     </div>
     <div class="r-box">
-      <div class="r-label">Trung bình &amp; Xếp loại</div>
-      <div class="r-val">${((Number(st.gk2) + Number(st.ck2) + Number(st.special)) / 3).toFixed(2)}</div>
-      <div class="r-sub">${getRankInfo(st.special).label}</div>
+      <div class="r-label">${nums.length === 1 ? "Điểm hiện tại &amp; Xếp loại" : "Trung bình &amp; Xếp loại"}</div>
+      <div class="r-val${avgNum === null ? " is-pending" : ""}">${avgNum !== null ? (nums.length === 1 ? `${avgNum}đ` : avgNum.toFixed(2)) : "Đợi cập nhập"}</div>
+      <div class="r-sub">${rankInfo.label}</div>
     </div>
   `;
 }
@@ -4264,6 +4419,8 @@ function renderScoreTable() {
   updatePrivacyBannerUI();
   const list = getFilteredStudents();
   const tbody = document.getElementById("score-tbody");
+  const thGk = document.getElementById("th-gk-exam");
+  const thCk = document.getElementById("th-ck-exam");
   const thSpecial = document.getElementById("th-special-exam");
 
   if (activeExamTab === "thptqg") thSpecial.textContent = "Thi THPT Quốc Gia (3 Phần)";
@@ -4277,13 +4434,36 @@ function renderScoreTable() {
   document.getElementById("cnt-thptqg").textContent = publicPool.filter(s => s.grade >= 10).length;
   document.getElementById("cnt-ts10").textContent = publicPool.filter(s => s.grade < 10).length;
 
+  const hasGK2 = list.some(s => hasScoreValue(s.gk2));
+  const hasCK = list.some(s => hasScoreValue(s.ck1) || hasScoreValue(s.ck2));
+  const hasCK2 = list.some(s => hasScoreValue(s.ck2));
+  const hasSpecial = list.some(s => hasScoreValue(s.special));
+
+  const showGK = activeExamTab === "giuaki" || list.some(s => hasScoreValue(s.gk1) || hasScoreValue(s.gk2)) || (!hasCK && !hasSpecial);
+  const showCK = activeExamTab === "cuoiki" || hasCK;
+  const showSpecial = activeExamTab === "thptqg" || activeExamTab === "ts10" || hasSpecial;
+
+  if (thGk) {
+    thGk.hidden = !showGK;
+    thGk.textContent = hasGK2 ? "Giữa kì (GK1 · GK2)" : "Giữa kì 1 (GK1)";
+  }
+  if (thCk) {
+    thCk.hidden = !showCK;
+    thCk.textContent = hasCK2 ? "Cuối kì (CK1 · CK2)" : "Cuối kì 1 (CK1)";
+  }
+  if (thSpecial) {
+    thSpecial.hidden = !showSpecial;
+  }
+
+  const visibleCols = 5 + (showGK ? 1 : 0) + (showCK ? 1 : 0) + (showSpecial ? 1 : 0);
+
   renderQuickChips();
   syncCustomClassSelect();
 
   if (!list.length) {
     renderReportCard(null);
     const emptyMsg = `<span style="display:inline-flex;align-items:center;gap:6px">${ico("eye")}<span>Nhập Mã học sinh hoặc Họ tên vào ô tìm kiếm để xem phiếu điểm chi tiết.</span></span>`;
-    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:28px;color:var(--muted)">${emptyMsg}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="${visibleCols}" style="text-align:center;padding:28px;color:var(--muted)">${emptyMsg}</td></tr>`;
     document.getElementById("score-summary-text").textContent = "Nhập Mã học sinh hoặc chọn lớp để tra cứu kết quả học tập.";
     return;
   }
@@ -4296,27 +4476,27 @@ function renderScoreTable() {
     const isSel = st.code === selectedCode;
     const isTHPT = st.grade >= 10;
     const examBadge = isTHPT ? "THPT QG" : "9 vào 10";
-    const rk = getRankInfo(Math.max(st.ck2, st.special));
+    const rk = getRankInfo(getBestStudentScore(st));
     const displayName = formatPublicStudentName(st);
+    const clsText = formatStudentClassCell(st.cls);
     return `
       <tr class="${isSel ? 'selected' : ''}" data-code="${escapeHtmlAttr(st.code)}">
         <td><span class="code-pill">${escapeHtmlAttr(st.code)}</span></td>
         <td><b style="color:var(--ink-deep)">${escapeHtmlAttr(displayName)}</b></td>
-        <td>${escapeHtmlAttr(st.cls)}${st.school ? `<span style="color:var(--muted)"> · ${escapeHtmlAttr(st.school)}</span>` : ""}</td>
-        <td><span class="score-num">${st.gk1}</span> · <span class="score-num ${st.gk2 >= 9 ? 'high' : 'good'}">${st.gk2}</span></td>
-        <td><span class="score-num">${st.ck1}</span> · <span class="score-num ${st.ck2 >= 9 ? 'high' : 'good'}">${st.ck2}</span></td>
-        <td>
-          <span class="score-num ${st.special >= 9 ? 'high' : 'good'}">${st.special}đ</span>
-          <small style="color:var(--muted);margin-left:6px">(${examBadge})</small>
-        </td>
+        <td>${escapeHtmlAttr(clsText)}${st.school ? `<span style="color:var(--muted)"> · ${escapeHtmlAttr(st.school)}</span>` : ""}</td>
+        ${showGK ? `<td>${formatScorePairHtml(st.gk1, st.gk2, hasGK2)}</td>` : ""}
+        ${showCK ? `<td>${formatScorePairHtml(st.ck1, st.ck2, hasCK2)}</td>` : ""}
+        ${showSpecial ? `<td>${hasScoreValue(st.special) ? `${formatScoreHtml(st.special, "đ")}<small style="color:var(--muted);margin-left:6px">(${examBadge})</small>` : `<span class="score-empty">—</span>`}</td>` : ""}
         <td><span class="rank-badge ${rk.cls}">${rk.label}</span></td>
         <td><button type="button" class="btn ghost sm" style="min-height:32px;padding:0 12px;font-size:13px;white-space:nowrap">Xem phiếu</button></td>
       </tr>
     `;
   }).join("");
 
+  const scoredCount = list.filter(s => getBestStudentScore(s) !== null).length;
+  const pendingCount = list.length - scoredCount;
   document.getElementById("score-summary-text").textContent =
-    "Bấm vào dòng học sinh bất kỳ để xem Phiếu báo điểm chi tiết.";
+    `Đang hiển thị ${list.length} học sinh (${scoredCount} có điểm${pendingCount ? ` · ${pendingCount} đợi cập nhập` : ""}). Bấm vào dòng học sinh bất kỳ để xem Phiếu báo điểm chi tiết.`;
 }
 
 // Event Listeners for Score Lookup
@@ -4689,15 +4869,17 @@ function renderAdminStudentList() {
   const countEl = document.getElementById("admin-st-count");
   if (!tbody) return;
   if (countEl) countEl.textContent = studentRecords.length;
+  const hasGK2 = studentRecords.some(s => hasScoreValue(s.gk2));
+  const hasCK2 = studentRecords.some(s => hasScoreValue(s.ck2));
   tbody.innerHTML = studentRecords.map((st) => `
     <tr>
       <td><span class="code-pill">${escapeHtmlAttr(st.code)}</span></td>
       <td><b>${escapeHtmlAttr(st.name)}</b></td>
       <td>${escapeHtmlAttr(formatPublicStudentName(st))}</td>
-      <td>${escapeHtmlAttr(st.cls)}${st.school ? `<span style="color:var(--muted)"> · ${escapeHtmlAttr(st.school)}</span>` : ""}</td>
-      <td>${st.gk1} · ${st.gk2}</td>
-      <td>${st.ck1} · ${st.ck2}</td>
-      <td><b>${st.special}đ</b></td>
+      <td>${escapeHtmlAttr(formatStudentClassCell(st.cls))}${st.school ? `<span style="color:var(--muted)"> · ${escapeHtmlAttr(st.school)}</span>` : ""}</td>
+      <td>${formatScorePairHtml(st.gk1, st.gk2, hasGK2)}</td>
+      <td>${formatScorePairHtml(st.ck1, st.ck2, hasCK2)}</td>
+      <td>${hasScoreValue(st.special) ? `<b>${formatScoreHtml(st.special, "đ")}</b>` : `<span class="score-empty">—</span>`}</td>
       <td>
         <input type="checkbox" data-vis-code="${escapeHtmlAttr(st.code)}" ${st.publicVisible ? "checked" : ""} title="Hiển thị học sinh này trên bảng công khai">
       </td>
@@ -4958,11 +5140,11 @@ function openEditorForStudent(st, tabName) {
     document.getElementById("ed-name").value = st.name;
     setSchoolFieldUI("ed-school-select", "ed-school-other", st.school || "");
     document.getElementById("ed-cls").value = st.cls;
-    document.getElementById("ed-gk1").value = st.gk1;
-    document.getElementById("ed-ck1").value = st.ck1;
-    document.getElementById("ed-gk2").value = st.gk2;
-    document.getElementById("ed-ck2").value = st.ck2;
-    document.getElementById("ed-special").value = st.special;
+    document.getElementById("ed-gk1").value = st.gk1 ?? "";
+    document.getElementById("ed-ck1").value = st.ck1 ?? "";
+    document.getElementById("ed-gk2").value = st.gk2 ?? "";
+    document.getElementById("ed-ck2").value = st.ck2 ?? "";
+    document.getElementById("ed-special").value = st.special ?? "";
     document.getElementById("ed-detail").value = st.detail || "";
     document.getElementById("ed-note").value = st.note || "";
     document.getElementById("ed-visible").checked = Boolean(st.publicVisible);
@@ -5252,11 +5434,11 @@ function buildStudentDraftFromSubmission(sub) {
     school: String(sub.school || (matched ? (matched.school || "") : "")).trim(),
     cls,
     grade,
-    gk1: matched ? Number(matched.gk1) : val,
-    ck1: matched ? Number(matched.ck1) : val,
-    gk2: matched ? Number(matched.gk2) : val,
-    ck2: matched ? Number(matched.ck2) : val,
-    special: matched ? Number(matched.special) : val,
+    gk1: matched ? parseOptionalScore(matched.gk1) : null,
+    ck1: matched ? parseOptionalScore(matched.ck1) : null,
+    gk2: matched ? parseOptionalScore(matched.gk2) : null,
+    ck2: matched ? parseOptionalScore(matched.ck2) : null,
+    special: matched ? parseOptionalScore(matched.special) : null,
     detail: String(sub.detail || (matched ? matched.detail : "") || "").trim(),
     note: matched && matched.note
       ? matched.note
@@ -5331,11 +5513,11 @@ document.getElementById("admin-submissions-tbody")?.addEventListener("click", (e
     document.getElementById("ed-name").value = draft.name;
     setSchoolFieldUI("ed-school-select", "ed-school-other", draft.school || "");
     document.getElementById("ed-cls").value = draft.cls;
-    document.getElementById("ed-gk1").value = draft.gk1;
-    document.getElementById("ed-ck1").value = draft.ck1;
-    document.getElementById("ed-gk2").value = draft.gk2;
-    document.getElementById("ed-ck2").value = draft.ck2;
-    document.getElementById("ed-special").value = draft.special;
+    document.getElementById("ed-gk1").value = draft.gk1 ?? "";
+    document.getElementById("ed-ck1").value = draft.ck1 ?? "";
+    document.getElementById("ed-gk2").value = draft.gk2 ?? "";
+    document.getElementById("ed-ck2").value = draft.ck2 ?? "";
+    document.getElementById("ed-special").value = draft.special ?? "";
     document.getElementById("ed-detail").value = draft.detail || "";
     document.getElementById("ed-note").value = draft.note || "";
     document.getElementById("ed-visible").checked = true;
@@ -5525,13 +5707,13 @@ document.getElementById("btn-new-student").addEventListener("click", () => {
   document.getElementById("ed-name").value = `Học sinh Nháp ${String(nextNum).padStart(2, "0")}`;
   setSchoolFieldUI("ed-school-select", "ed-school-other", "THPT Chuyên Lê Quý Đôn");
   document.getElementById("ed-cls").value = "12A";
-  document.getElementById("ed-gk1").value = 8.5;
-  document.getElementById("ed-ck1").value = 8.8;
-  document.getElementById("ed-gk2").value = 9.0;
-  document.getElementById("ed-ck2").value = 9.2;
-  document.getElementById("ed-special").value = 9.0;
-  document.getElementById("ed-detail").value = "P1: 3.0 · P2: 3.5 · P3: 2.5";
-  document.getElementById("ed-note").value = "Chăm chỉ, nắm vững kiến thức trọng tâm.";
+  document.getElementById("ed-gk1").value = "";
+  document.getElementById("ed-ck1").value = "";
+  document.getElementById("ed-gk2").value = "";
+  document.getElementById("ed-ck2").value = "";
+  document.getElementById("ed-special").value = "";
+  document.getElementById("ed-detail").value = "";
+  document.getElementById("ed-note").value = "";
   document.getElementById("ed-visible").checked = false;
   document.getElementById("ed-searchable").checked = true;
   document.getElementById("ed-anon").checked = false;
@@ -5640,11 +5822,11 @@ document.getElementById("score-edit-form").addEventListener("submit", (e) => {
     school,
     cls,
     grade,
-    gk1: Number(document.getElementById("ed-gk1").value),
-    ck1: Number(document.getElementById("ed-ck1").value),
-    gk2: Number(document.getElementById("ed-gk2").value),
-    ck2: Number(document.getElementById("ed-ck2").value),
-    special: Number(document.getElementById("ed-special").value),
+    gk1: parseOptionalScore(document.getElementById("ed-gk1").value),
+    ck1: parseOptionalScore(document.getElementById("ed-ck1").value),
+    gk2: parseOptionalScore(document.getElementById("ed-gk2").value),
+    ck2: parseOptionalScore(document.getElementById("ed-ck2").value),
+    special: parseOptionalScore(document.getElementById("ed-special").value),
     detail: stripAnyEmoji(document.getElementById("ed-detail").value).trim(),
     note: stripAnyEmoji(document.getElementById("ed-note").value).trim(),
     publicVisible: document.getElementById("ed-visible").checked,
@@ -5695,37 +5877,102 @@ document.getElementById("btn-reset-default").addEventListener("click", () => {
   openEditorForStudent(studentRecords[0]);
 });
 
+const SCHOOL_ABBR_MAP = {
+  TCV: "THPT Trần Cao Vân",
+  QH: "THPT Quốc Học Quy Nhơn",
+  TV: "THPT Trưng Vương",
+  "LQĐ": "THPT Chuyên Lê Quý Đôn",
+  LQD: "THPT Chuyên Lê Quý Đôn",
+  QN: "THPT Quy Nhơn",
+  "HÙNG VƯƠNG": "THPT Hùng Vương",
+  HV: "THPT Hùng Vương",
+  LHP: "THCS Lê Hồng Phong",
+  LTV: "THCS Lương Thế Vinh"
+};
+
+function expandSchoolName(raw) {
+  const s = stripAnyEmoji(raw).trim();
+  if (!s) return "";
+  return SCHOOL_ABBR_MAP[s.toUpperCase()] || s;
+}
+
 document.getElementById("btn-import-tsv").addEventListener("click", () => {
   const raw = document.getElementById("bulk-tsv").value.trim();
   if (!raw) return;
+  const replaceAll = Boolean(document.getElementById("bulk-replace-all")?.checked);
+  const makeVisible = document.getElementById("bulk-visible") ? document.getElementById("bulk-visible").checked : true;
+  const makeAnon = Boolean(document.getElementById("bulk-anon")?.checked);
   const lines = raw.split(/\r?\n/);
-  let count = 0;
+  const imported = [];
   lines.forEach((line) => {
-    const parts = line.split(/\t|,/);
-    if (parts.length >= 5) {
-      const code = parts[0].trim().toUpperCase();
-      const name = parts[1].trim();
-      const cls = parts[2].trim();
-      const gMatch = cls.match(/^(\d+)/);
-      const grade = gMatch ? Number(gMatch[1]) : 12;
-      const gk1 = Number(parts[3]) || 8.0;
-      const ck1 = Number(parts[4]) || 8.5;
-      const gk2 = Number(parts[5]) || gk1;
-      const ck2 = Number(parts[6]) || ck1;
-      const special = Number(parts[7]) || ck2;
-      const note = parts[8] ? parts[8].trim() : "Đã cập nhật điểm mới.";
-      const entry = { code, name, cls, grade, gk1, ck1, gk2, ck2, special, detail: "", note, anonymous: false };
-      const idx = studentRecords.findIndex(s => s.code.toUpperCase() === code);
-      if (idx >= 0) studentRecords[idx] = { ...studentRecords[idx], ...entry };
-      else studentRecords.push(entry);
-      count++;
-    }
+    if (!line.trim()) return;
+    const parts = line.includes("\t") ? line.split("\t") : line.split(",");
+    if (parts.length < 4) return;
+    const code = stripAnyEmoji(parts[0]).trim().toUpperCase();
+    const name = stripAnyEmoji(parts[1]).trim();
+    const cls = stripAnyEmoji(parts[2]).trim();
+    if (!code || !name) return;
+    const gMatch = cls.match(/^(\d+)/);
+    const grade = gMatch ? Number(gMatch[1]) : 12;
+    const raw3 = (parts[3] || "").trim();
+    const isSchoolCol = parts.length >= 5 && raw3.length > 0 && raw3 !== "-" && raw3 !== "—" &&
+      toScoreNumber(raw3) === null && !/đợi\s*cập|chưa\s*có/i.test(raw3);
+    const school = isSchoolCol ? expandSchoolName(raw3) : "";
+    const offset = isSchoolCol ? 4 : 3;
+    const gk1 = parseOptionalScore(parts[offset]);
+    const ck1 = parseOptionalScore(parts[offset + 1]);
+    const gk2 = parseOptionalScore(parts[offset + 2]);
+    const ck2 = parseOptionalScore(parts[offset + 3]);
+    const special = parseOptionalScore(parts[offset + 4]);
+    const note = parts[offset + 5] ? stripAnyEmoji(parts[offset + 5]).trim() : "";
+    imported.push({
+      code,
+      name,
+      school,
+      cls,
+      grade,
+      gk1,
+      ck1,
+      gk2,
+      ck2,
+      special,
+      detail: "",
+      note,
+      publicVisible: makeVisible,
+      searchable: makeVisible,
+      anonymous: makeAnon
+    });
   });
-  if (count > 0) {
+  if (imported.length > 0) {
+    if (replaceAll) {
+      studentRecords = imported;
+    } else {
+      imported.forEach((entry) => {
+        const idx = studentRecords.findIndex(s => s.code.toUpperCase() === entry.code);
+        if (idx >= 0) {
+          studentRecords[idx] = {
+            ...studentRecords[idx],
+            ...entry,
+            school: entry.school || studentRecords[idx].school || ""
+          };
+        } else {
+          studentRecords.push(entry);
+        }
+      });
+    }
+    if (makeVisible) ensurePublicVisibilityModeUnlocked(imported[0]);
+    if (makeAnon && replaceAll) {
+      anonAll = true;
+      localStorage.setItem(ANON_ALL_KEY, "1");
+      const toggleAnonEl = document.getElementById("toggle-anon-all");
+      if (toggleAnonEl) toggleAnonEl.checked = true;
+    }
     saveScores(studentRecords);
+    selectedCode = studentRecords[0] ? studentRecords[0].code : "";
     document.getElementById("bulk-tsv").value = "";
     renderScoreTable();
     renderAdminStudentList();
+    updateAdminOverviewStats();
   }
 });
 
@@ -5838,7 +6085,7 @@ document.getElementById("btn-reset-cards").addEventListener("click", () => {
 document.getElementById("btn-export-csv").addEventListener("click", () => {
   const header = ["MaHS", "HoTen", "Truong", "Lop", "GK1", "CK1", "GK2", "CK2", "Thi_THPTQG_9vao10", "NhanXet"];
   const rows = studentRecords.map(s => [
-    s.code, `"${formatPublicStudentName(s)}"`, `"${(s.school || "").replace(/"/g, '""')}"`, `"${s.cls}"`, s.gk1, s.ck1, s.gk2, s.ck2, s.special, `"${(s.note || "").replace(/"/g, '""')}"`
+    s.code, `"${formatPublicStudentName(s)}"`, `"${(s.school || "").replace(/"/g, '""')}"`, `"${s.cls}"`, s.gk1 ?? "", s.ck1 ?? "", s.gk2 ?? "", s.ck2 ?? "", s.special ?? "", `"${(s.note || "").replace(/"/g, '""')}"`
   ].join(","));
   const csv = "\uFEFF" + [header.join(","), ...rows].join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });

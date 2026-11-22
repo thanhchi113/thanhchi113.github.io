@@ -318,4 +318,34 @@ assert.equal(byName['9A'].time, '14:00 – 15:30');
 assert.equal(byName['8A'].time, '14:00 – 15:30');
 assert.equal(byName['7A'].time, '09:00 – 10:30');
 
-console.log('PASS: All assertions passed (4-Col 10-Class Schedule, Timetable Parser, Admin Schedule Sync, Protected PDF Viewer, 100% Vector Icons, Ch1 Math Logo).');
+// 17. Verify Optional & Pending Score Handling (GK1-only, "Đợi cập nhập", dynamic columns & bulk import options)
+assert.ok(
+  html.includes('id="th-gk-exam"') &&
+  html.includes('id="th-ck-exam"') &&
+  html.includes('id="bulk-replace-all"') &&
+  html.includes('id="bulk-visible"') &&
+  html.includes('id="bulk-anon"') &&
+  !html.includes('id="ed-gk1" required') &&
+  !html.includes('id="ed-ck1" required') &&
+  !html.includes('id="ed-special" required'),
+  'Score inputs must allow optional/pending scores and table headers must support dynamic hiding'
+);
+const scoreHelpersMatch = html.match(/function parseOptionalScore\([\s\S]*?function getRankInfo\([\s\S]*?\n\}/);
+assert.ok(scoreHelpersMatch, 'Unable to locate pure score helper functions in index.html');
+const scCtx = { escapeHtmlAttr: s => String(s ?? '') };
+vm.runInNewContext(`${scoreHelpersMatch[0]}\n__parse=parseOptionalScore;\n__best=getBestStudentScore;\n__rank=getRankInfo;\n__pair=formatScorePairHtml;`, scCtx);
+assert.equal(scCtx.__parse('8,3'), 8.3);
+assert.equal(scCtx.__parse('9.1'), 9.1);
+assert.equal(scCtx.__parse(''), null);
+assert.equal(scCtx.__parse('-'), null);
+assert.equal(scCtx.__parse('Đợi cập nhập'), 'Đợi cập nhập');
+assert.equal(scCtx.__best({ gk1: 9.8, ck1: null, gk2: null, ck2: null, special: null }), 9.8);
+assert.equal(scCtx.__best({ gk1: 'Đợi cập nhập', ck1: null, gk2: null, ck2: null, special: null }), null);
+assert.equal(scCtx.__rank(null).label, 'Đợi cập nhập');
+assert.equal(scCtx.__rank(9.3).cls, 'xs');
+assert.equal(scCtx.__rank(8.5).cls, 'gioi');
+assert.equal(scCtx.__rank(7.25).cls, 'kha');
+assert.equal(scCtx.__rank(6).cls, 'try');
+assert.ok(scCtx.__pair('Đợi cập nhập', null, false).includes('score-pending'));
+
+console.log('PASS: All assertions passed (4-Col 10-Class Schedule, Timetable Parser, Admin Schedule Sync, Protected PDF Viewer, Optional/Pending Scores, 100% Vector Icons, Ch1 Math Logo).');
