@@ -4082,15 +4082,7 @@ function setAdminPassword(newPwd) {
 
 function formatPublicStudentName(st) {
   if (!st) return "";
-  if (anonAll || st.anonymous) {
-    const parts = String(st.name || "").trim().split(/\s+/);
-    if (parts.length >= 2) {
-      const first = parts[0].charAt(0) + "***";
-      const last = parts[parts.length - 1];
-      return `${first} ${last} (Ẩn danh)`;
-    }
-    return `Học sinh ẩn danh (${st.code})`;
-  }
+  if (anonAll || st.anonymous) return "***";
   return st.name;
 }
 

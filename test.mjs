@@ -348,4 +348,13 @@ assert.equal(scCtx.__rank(7.25).cls, 'kha');
 assert.equal(scCtx.__rank(6).cls, 'try');
 assert.ok(scCtx.__pair('Đợi cập nhập', null, false).includes('score-pending'));
 
+const pubNameMatch = html.match(/function formatPublicStudentName\([\s\S]*?\n\}/);
+assert.ok(pubNameMatch, 'formatPublicStudentName not found');
+const pnCtx = { anonAll: false };
+vm.runInNewContext(`${pubNameMatch[0]}\n__fmt=formatPublicStudentName;`, pnCtx);
+assert.equal(pnCtx.__fmt({ code: 'HS001', name: 'Test A', anonymous: true }), '***');
+assert.equal(pnCtx.__fmt({ code: 'HS001', name: 'Test A', anonymous: false }), 'Test A');
+pnCtx.anonAll = true;
+assert.equal(pnCtx.__fmt({ code: 'HS001', name: 'Test A', anonymous: false }), '***');
+
 console.log('PASS: All assertions passed (4-Col 10-Class Schedule, Timetable Parser, Admin Schedule Sync, Protected PDF Viewer, Optional/Pending Scores, 100% Vector Icons, Ch1 Math Logo).');
