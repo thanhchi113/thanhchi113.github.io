@@ -15,7 +15,7 @@ const taiLieuGenerated = html
     '<title>Tài Liệu — Lớp Toán Anh Chí (Thầy Huỳnh Thanh Chí)</title>'
   )
   .replace('<body>', '<body class="doc-library-page">')
-  .replace(/href="#(gioi-thieu|lop-hoc|thanh-tich|tra-cuu-diem|lien-he)"/g, 'href="./index.html#$1"')
+  .replace(/href="#(gioi-thieu|lop-hoc|thanh-tich|tai-lieu|tra-cuu-diem|lien-he)"/g, 'href="./index.html#$1"')
   .replace('<div class="doc-lib-shell" id="kho-tai-lieu" hidden>', '<div class="doc-lib-shell" id="kho-tai-lieu">')
   .replace('<script>', '<script>\nwindow.IS_DOC_LIBRARY_PAGE = true;');
 fs.writeFileSync(taiLieuUrl, taiLieuGenerated, 'utf8');
@@ -27,7 +27,7 @@ const adminGenerated = html
     '<title>Trang Quản Trị Nội Dung & Định Dạng (Admin Studio) — Lớp Toán Anh Chí</title>'
   )
   .replace('<body>', '<body class="admin-studio-page">')
-  .replace(/href="#(gioi-thieu|lop-hoc|thanh-tich|tra-cuu-diem|lien-he)"/g, 'href="./index.html#$1"')
+  .replace(/href="#(gioi-thieu|lop-hoc|thanh-tich|tai-lieu|tra-cuu-diem|lien-he)"/g, 'href="./index.html#$1"')
   .replace('<div class="modal-backdrop" id="editor-modal" hidden>', '<div class="modal-backdrop" id="editor-modal">')
   .replace('<script>', '<script>\nwindow.IS_ADMIN_STUDIO_PAGE = true;');
 fs.writeFileSync(adminUrl, adminGenerated, 'utf8');
@@ -639,4 +639,23 @@ assert.match(
   'syncSiteStateFromSupabase must restore themeConfig (customPalettes, adminTheme, webTheme) and apply active theme'
 );
 
-console.log('PASS: All assertions passed (4-Col 10-Class Schedule, Timetable Parser, Admin Schedule Sync, Protected PDF Viewer, Optional/Pending Scores, 100% Vector Icons, Ch1 Math Logo & Admin Theme System).');
+// 19. Cross-site Theme Bridge, Footer #tai-lieu link rewrite & Hyphen-insensitive Search
+assert.ok(taiLieuHtml.includes('href="./index.html#tai-lieu"'), 'tai-lieu.html footer must rewrite #tai-lieu to ./index.html#tai-lieu');
+assert.ok(!taiLieuHtml.includes('href="#tai-lieu"'), 'tai-lieu.html must not contain broken bare href="#tai-lieu"');
+assert.ok(adminHtml.includes('href="./index.html#tai-lieu"'), 'admin.html footer must rewrite #tai-lieu to ./index.html#tai-lieu');
+assert.ok(!adminHtml.includes('href="#tai-lieu"'), 'admin.html must not contain broken bare href="#tai-lieu"');
+
+assert.ok(html.includes('SHARED_THEME_BRIDGE_KEY = "ltac_shared_theme_v1"'), 'Must define cross-site SHARED_THEME_BRIDGE_KEY');
+assert.ok(html.includes('writeSharedThemeBridge("web"') && html.includes('writeSharedThemeBridge("admin"'), 'selectThemeForScope must write cross-site theme bridge');
+assert.ok(html.includes('e.key === SHARED_THEME_BRIDGE_KEY'), 'Cross-tab storage listener must react to SHARED_THEME_BRIDGE_KEY');
+assert.ok(html.includes('let _cfSyncInFlight = null;'), 'syncDocsFromCloudflare must deduplicate concurrent requests');
+
+const searchFnMatch = html.match(/function vnNorm\(str\) \{[\s\S]*?\n\}\n\nfunction vnSearchNorm\(str\) \{[\s\S]*?\n\}/);
+assert.ok(searchFnMatch, 'vnSearchNorm helper must be defined next to vnNorm');
+const searchCtx = vm.createContext({});
+vm.runInContext(searchFnMatch[0], searchCtx);
+const sampleHay = searchCtx.vnSearchNorm('01-toan-7-marie-curie-ha-noi Đề giữa kì 1');
+const sampleTokens = searchCtx.vnSearchNorm('Marie Curie').split(' ').filter(Boolean);
+assert.ok(sampleTokens.every(t => sampleHay.includes(t)), 'vnSearchNorm must match "Marie Curie" against hyphenated slug title');
+
+console.log('PASS: All assertions passed (4-Col 10-Class Schedule, Timetable Parser, Admin Schedule Sync, Protected PDF Viewer, Optional/Pending Scores, 100% Vector Icons, Ch1 Math Logo & Admin Theme System, Cross-Site Sync & Search).');

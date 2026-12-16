@@ -1923,6 +1923,7 @@ const WEB_THEME_STORAGE_KEY = "lop_toan_anh_chi_web_theme_v1";
 const USER_THEME_OVERRIDE_KEY = "lop_toan_anh_chi_user_theme_override_v1";
 const ADMIN_THEME_STORAGE_KEY = "lop_toan_anh_chi_admin_theme_v1";
 const CUSTOM_PALETTES_STORAGE_KEY = "lop_toan_anh_chi_custom_palettes_v1";
+const SHARED_THEME_BRIDGE_KEY = "ltac_shared_theme_v1";
 const DEFAULT_WEB_THEME_ID = "ch1_logo";
 const DEFAULT_ADMIN_THEME_ID = "admin_navy";
 
@@ -2500,6 +2501,71 @@ function applyThemePaletteToRoot(palette) {
   return p;
 }
 
+function readSharedThemeBridge() {
+  try {
+    const raw = localStorage.getItem(SHARED_THEME_BRIDGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSharedThemeBridge(scope, pal) {
+  try {
+    const prev = readSharedThemeBridge() || {};
+    const next = {
+      ...prev,
+      source: "site1",
+      updatedAt: Date.now()
+    };
+    const p = pal || THEME_PALETTES[0];
+    if (scope === "admin") {
+      next.adminId = p.id || DEFAULT_ADMIN_THEME_ID;
+      next.adminHex = normalizeHexColor(p.primary || p.ink, "#1D4ED8");
+      next.adminDark = Boolean(p.dark);
+    } else {
+      next.webId = p.id || DEFAULT_WEB_THEME_ID;
+      next.webHex = normalizeHexColor(p.primary || p.ink, "#0A5149");
+      next.webDark = Boolean(p.dark);
+      next.mode = p.dark ? "dark" : "light";
+    }
+    localStorage.setItem(SHARED_THEME_BRIDGE_KEY, JSON.stringify(next));
+  } catch {}
+}
+
+function resolvePaletteFromSharedBridge(bridge) {
+  if (!bridge || bridge.source !== "site2" || !bridge.webHex) return null;
+  const wantDark = Boolean(bridge.webDark || bridge.mode === "dark");
+  const all = getAllThemePalettes();
+  if (bridge.webId) {
+    const byId = all.find(p => p.id === bridge.webId && Boolean(p.dark) === wantDark);
+    if (byId) return byId;
+    if (wantDark && bridge.webId === "ch1_logo") {
+      const darkLogo = all.find(p => p.id === "dark_ch1");
+      if (darkLogo) return darkLogo;
+    }
+    if (wantDark && bridge.webId === "admin_navy") {
+      const darkAdmin = all.find(p => p.id === "admin_dark_slate");
+      if (darkAdmin) return darkAdmin;
+    }
+  }
+  const hexNorm = normalizeHexColor(bridge.webHex, "#0A5149");
+  const byHex = all.find(p => normalizeHexColor(p.primary || p.ink, "") === hexNorm && Boolean(p.dark) === wantDark);
+  if (byHex) return byHex;
+  const derived = deriveCustomPaletteTokens(hexNorm, "#B50415", wantDark);
+  return {
+    id: bridge.webId || "site2_sync",
+    name: "Đồng bộ từ Phòng Thi",
+    desc: "Bộ màu được chọn từ hệ thống Phòng Thi & BTVN",
+    scopeHint: "web",
+    primary: hexNorm,
+    accent: "#B50415",
+    ...derived
+  };
+}
+
 function applyActiveThemeForCurrentMode(forceAdminMode) {
   const isAdminMode = typeof forceAdminMode === "boolean"
     ? forceAdminMode
@@ -2507,6 +2573,10 @@ function applyActiveThemeForCurrentMode(forceAdminMode) {
         (document.body && document.body.classList.contains("admin-studio-page")) ||
         (!document.body && (window.IS_ADMIN_STUDIO_PAGE || (window.location && /admin\.html$/i.test(window.location.pathname))))
       );
+  if (!isAdminMode) {
+    const bridgedPal = resolvePaletteFromSharedBridge(readSharedThemeBridge());
+    if (bridgedPal) return applyThemePaletteToRoot(bridgedPal);
+  }
   const targetId = isAdminMode ? getStoredAdminThemeId() : getEffectiveWebThemeId();
   const fallbackId = isAdminMode ? DEFAULT_ADMIN_THEME_ID : DEFAULT_WEB_THEME_ID;
   return applyThemePaletteToRoot(findThemePaletteById(targetId, fallbackId));
@@ -4332,7 +4402,7 @@ function applyActiveThemeForCurrentMode(forceAdminMode) {
         <span class="brand-badge" style="height:36px;padding:2px 5px;border-radius:8px"><img src="./logo-ch1math.png" alt="Ch1 Math"></span>
         <div>
           <h4 style="margin:0;font-family:var(--serif);color:var(--ink-deep);font-size:17px">Đăng Nhập Học Sinh</h4>
-          <div style="font-size:12px;color:var(--muted)">Chỉ học sinh Lớp Toán Anh Chí mới được xem &amp; tải tài liệu</div>
+          <div style="font-size:12px;color:var(--muted)">Chỉ học sinh Lớp Toán Anh Chí mới được mở xem tài liệu (và tải về với tài liệu được phép)</div>
         </div>
       </div>
       <button type="button" class="btn ghost sm" id="close-student-doc-login-btn" style="min-height:32px;padding:0 10px">Đóng</button>
@@ -5025,6 +5095,13 @@ function vnNorm(str) {
     .trim();
 }
 
+function vnSearchNorm(str) {
+  return vnNorm(str)
+    .replace(/[-_./·•,;:()[\]{}]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function parseOptionalScore(raw) {
   if (raw === null || raw === undefined) return null;
   if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
@@ -5305,9 +5382,10 @@ function renderReportCard(st) {
 }
 
 function getFilteredStudents() {
-  const q = vnNorm(document.getElementById("score-search").value);
+  const qNorm = vnSearchNorm(document.getElementById("score-search").value);
+  const qTokens = qNorm ? qNorm.split(" ").filter(Boolean) : [];
   const clsFilter = document.getElementById("score-class-filter").value;
-  const isSearching = q.length >= 2;
+  const isSearching = qNorm.length >= 2;
 
   return studentRecords.filter((st) => {
     // Kiểm tra quyền hiển thị trên bảng & quyền được tìm kiếm
@@ -5327,10 +5405,10 @@ function getFilteredStudents() {
     else if (clsFilter === "GRADE_THCS" && st.grade >= 9) return false;
     else if (!clsFilter.startsWith("GRADE_") && clsFilter !== "ALL" && !classMatchesFilter(st.cls, clsFilter)) return false;
 
-    if (q) {
+    if (qTokens.length) {
       const pubName = formatPublicStudentName(st);
-      const hay = vnNorm(`${st.code} ${pubName} ${st.cls} ${st.school || ""}`);
-      if (!hay.includes(q)) return false;
+      const hay = vnSearchNorm(`${st.code} ${pubName} ${st.cls} ${st.school || ""}`);
+      if (!qTokens.every(t => hay.includes(t))) return false;
     }
     return true;
   });
@@ -8581,52 +8659,50 @@ async function fetchProtectedDocArrayBuffer(doc) {
   return null;
 }
 
+let _cfSyncInFlight = null;
+
 async function syncDocsFromCloudflare() {
   if (!isCloudflareConfigured()) return false;
+  if (_cfSyncInFlight) return _cfSyncInFlight;
+  _cfSyncInFlight = (async () => {
+    try {
+      const wantAdmin = Boolean(isAdminLoggedIn && cloudflareCfg.uploadApiKey);
+      const headers = wantAdmin ? { "X-CF-Upload-Key": cloudflareCfg.uploadApiKey } : {};
+      const endpoint = `${cloudflareCfg.workerUrl}/api/docs${wantAdmin ? "?include_pending=1" : ""}`;
+      const res = await fetch(endpoint, { headers });
+      if (!res.ok) return false;
+      const payload = await res.json();
+      if (!payload || !payload.ok || !Array.isArray(payload.docs)) return false;
+
+      cloudflareDocsSynced = true;
+      if (payload.storagePool) cfAutomationState.storagePool = payload.storagePool;
+      if (payload.config) {
+        cfAutomationState.authenticated = wantAdmin;
+        cfAutomationState.config = payload.config;
+        cfAutomationState.recentRuns = payload.recentRuns || [];
+      }
+
+      if (payload.docs.length) {
+        const cfIds = new Set(payload.docs.map(d => d.id));
+        const legacyExtras = docRecords.filter(d => !cfIds.has(d.id) && d.storagePath && !String(d.storagePath).startsWith("cfvault_"));
+        docRecords = [...payload.docs, ...legacyExtras];
+        saveDocsList(docRecords);
+      }
+      updateCloudflareBadgeUI();
+      renderStoragePoolMeterUI();
+      renderAutomationHubUI();
+      buildLockerBays();
+      renderAdminDocList();
+      updateAdminOverviewStats();
+      return true;
+    } catch {}
+    return false;
+  })();
   try {
-    const wantAdmin = Boolean(isAdminLoggedIn && cloudflareCfg.uploadApiKey);
-    const headers = wantAdmin ? { "X-CF-Upload-Key": cloudflareCfg.uploadApiKey } : {};
-    const endpoint = `${cloudflareCfg.workerUrl}/api/docs${wantAdmin ? "?include_pending=1" : ""}`;
-    const res = await fetch(endpoint, { headers });
-    if (!res.ok) return false;
-    const payload = await res.json();
-    if (!payload || !payload.ok || !Array.isArray(payload.docs)) return false;
-
-    cloudflareDocsSynced = true;
-    if (payload.storagePool) cfAutomationState.storagePool = payload.storagePool;
-    if (payload.config) {
-      cfAutomationState.authenticated = wantAdmin;
-      cfAutomationState.config = payload.config;
-      cfAutomationState.recentRuns = payload.recentRuns || [];
-    } else if (!wantAdmin) {
-      try {
-        const autoRes = await fetch(`${cloudflareCfg.workerUrl}/api/automations`);
-        if (autoRes.ok) {
-          const autoJson = await autoRes.json();
-          if (autoJson && autoJson.ok) {
-            if (autoJson.storagePool) cfAutomationState.storagePool = autoJson.storagePool;
-            cfAutomationState.config = autoJson.config || cfAutomationState.config;
-            cfAutomationState.recentRuns = autoJson.recentRuns || [];
-          }
-        }
-      } catch {}
-    }
-
-    if (payload.docs.length) {
-      const cfIds = new Set(payload.docs.map(d => d.id));
-      const legacyExtras = docRecords.filter(d => !cfIds.has(d.id) && d.storagePath && !String(d.storagePath).startsWith("cfvault_"));
-      docRecords = [...payload.docs, ...legacyExtras];
-      saveDocsList(docRecords);
-    }
-    updateCloudflareBadgeUI();
-    renderStoragePoolMeterUI();
-    renderAutomationHubUI();
-    buildLockerBays();
-    renderAdminDocList();
-    updateAdminOverviewStats();
-    return true;
-  } catch {}
-  return false;
+    return await _cfSyncInFlight;
+  } finally {
+    _cfSyncInFlight = null;
+  }
 }
 const DEFAULT_SUPABASE_CFG = {
   url: "https://uiyqdqucqplifcvukwul.supabase.co",
@@ -9366,12 +9442,13 @@ function renderFullDocLibrary() {
   }
 
   if (!grid) return;
-  const q = vnNorm(document.getElementById("doc-lib-search")?.value || "");
+  const qNorm = vnSearchNorm(document.getElementById("doc-lib-search")?.value || "");
+  const qTokens = qNorm ? qNorm.split(" ").filter(Boolean) : [];
   const filtered = pubDocsList.filter((doc) => {
     if (activeDocCatFilter !== "ALL" && doc.cat !== activeDocCatFilter) return false;
-    if (q) {
-      const hay = vnNorm(`${doc.id} ${doc.title} ${doc.cat} ${doc.badge} ${doc.desc}`);
-      if (!hay.includes(q)) return false;
+    if (qTokens.length) {
+      const hay = vnSearchNorm(`${doc.id} ${doc.title} ${doc.cat} ${doc.badge} ${doc.desc} ${doc.fileName || ""}`);
+      if (!qTokens.every(t => hay.includes(t))) return false;
     }
     return true;
   });
@@ -11223,7 +11300,8 @@ window.addEventListener("storage", (e) => {
     e.key === WEB_THEME_STORAGE_KEY ||
     e.key === USER_THEME_OVERRIDE_KEY ||
     e.key === ADMIN_THEME_STORAGE_KEY ||
-    e.key === CUSTOM_PALETTES_STORAGE_KEY
+    e.key === CUSTOM_PALETTES_STORAGE_KEY ||
+    e.key === SHARED_THEME_BRIDGE_KEY
   ) {
     applyActiveThemeForCurrentMode();
     renderThemeCustomizerUI();
@@ -11254,6 +11332,7 @@ function selectThemeForScope(paletteId, scope, syncCloud = false) {
   const pal = findThemePaletteById(paletteId, fallbackId);
   if (targetScope === "admin") {
     localStorage.setItem(ADMIN_THEME_STORAGE_KEY, pal.id);
+    writeSharedThemeBridge("admin", pal);
     if (isCurrentlyInAdminThemeContext()) {
       applyThemePaletteToRoot(pal);
     }
@@ -11264,6 +11343,7 @@ function selectThemeForScope(paletteId, scope, syncCloud = false) {
     } else {
       localStorage.setItem(USER_THEME_OVERRIDE_KEY, pal.id);
     }
+    writeSharedThemeBridge("web", pal);
     if (!isCurrentlyInAdminThemeContext()) {
       applyThemePaletteToRoot(pal);
     }
@@ -11515,6 +11595,7 @@ document.getElementById("btn-reset-theme-default")?.addEventListener("click", ()
     showStatus("theme-save-status-msg", "Đã khôi phục bảng màu mặc định của Trang Web (Theo Màu Logo Ch1 Math).", false);
   } else {
     localStorage.removeItem(USER_THEME_OVERRIDE_KEY);
+    writeSharedThemeBridge("web", findThemePaletteById(getStoredWebThemeId(), DEFAULT_WEB_THEME_ID));
     applyActiveThemeForCurrentMode(false);
     renderThemeCustomizerUI();
     showStatus("theme-save-status-msg", "Đã khôi phục bảng màu mặc định của Trang Web.", false);
@@ -11560,6 +11641,8 @@ document.getElementById("btn-reset-all-themes")?.addEventListener("click", async
   localStorage.setItem(WEB_THEME_STORAGE_KEY, DEFAULT_WEB_THEME_ID);
   localStorage.removeItem(USER_THEME_OVERRIDE_KEY);
   localStorage.setItem(ADMIN_THEME_STORAGE_KEY, DEFAULT_ADMIN_THEME_ID);
+  writeSharedThemeBridge("web", findThemePaletteById(DEFAULT_WEB_THEME_ID, DEFAULT_WEB_THEME_ID));
+  writeSharedThemeBridge("admin", findThemePaletteById(DEFAULT_ADMIN_THEME_ID, DEFAULT_ADMIN_THEME_ID));
   applyActiveThemeForCurrentMode();
   renderThemeCustomizerUI();
   renderAdminThemePane();
