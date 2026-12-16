@@ -357,4 +357,286 @@ assert.equal(pnCtx.__fmt({ code: 'HS001', name: 'Test A', anonymous: false }), '
 pnCtx.anonAll = true;
 assert.equal(pnCtx.__fmt({ code: 'HS001', name: 'Test A', anonymous: false }), '***');
 
-console.log('PASS: All assertions passed (4-Col 10-Class Schedule, Timetable Parser, Admin Schedule Sync, Protected PDF Viewer, Optional/Pending Scores, 100% Vector Icons, Ch1 Math Logo).');
+// 18. Verify Ch1 Math Logo & Distinct Admin Studio Theme System, FOUC-Prevention Script, Custom HEX Engine & Persistence
+// 18a. Default Web palette ch1_logo colors in :root, <meta name="theme-color">, and manifest.webmanifest
+const rootCssMatch = html.match(/:root\s*\{([\s\S]*?)\}/);
+assert.ok(rootCssMatch, 'Missing :root CSS token block in index.html');
+const rootCss = rootCssMatch[1];
+assert.match(rootCss, /--ink:\s*#0a5149\s*;/i, ':root --ink must default to Ch1 Math logo pine green #0a5149');
+assert.match(rootCss, /--ink-soft:\s*#198578\s*;/i, ':root --ink-soft must default to Ch1 Math logo jade #198578');
+assert.match(rootCss, /--brand-accent:\s*#b50415\s*;/i, ':root --brand-accent must default to Ch1 Math logo sigma red #b50415');
+assert.match(rootCss, /--paper:\s*#f5f9f8\s*;/i, ':root --paper must default to cool ivory-jade #f5f9f8');
+assert.equal(manifestObj.theme_color.toLowerCase(), '#0a5149', 'manifest.webmanifest theme_color must be #0a5149');
+assert.equal(manifestObj.background_color.toLowerCase(), '#f5f9f8', 'manifest.webmanifest background_color must be #f5f9f8');
+for (const [pageName, pageSrc] of [['index.html', html], ['tai-lieu.html', taiLieuHtml], ['admin.html', adminHtml]]) {
+  assert.match(
+    pageSrc,
+    /<meta\s+name="theme-color"[^>]*content="#0a5149"/i,
+    `${pageName} must define <meta name="theme-color"> with #0a5149`
+  );
+}
+
+// 18b. Admin Studio clean layout hides ruled notebook paper lines & red margin
+assert.match(
+  html,
+  /body\.admin-studio-page::before,\s*body\.admin-studio-page::after\s*\{\s*display:\s*none\s*!important;\s*\}/s,
+  'body.admin-studio-page must hide ::before and ::after notebook lines/margin for clean studio layout'
+);
+assert.match(
+  adminHtml,
+  /body\.admin-studio-page::before,\s*body\.admin-studio-page::after\s*\{\s*display:\s*none\s*!important;\s*\}/s,
+  'admin.html must include clean studio layout CSS'
+);
+
+// 18c. Synchronous <head> FOUC-prevention script is the first <script> block across all 3 pages
+const firstScriptIdx = html.indexOf('<script>');
+const headCloseIdx = html.indexOf('</head>');
+assert.ok(firstScriptIdx > 0 && firstScriptIdx < headCloseIdx, 'FOUC-prevention <script> must be the first <script> block inside <head>');
+const indexHeadScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+const taiLieuHeadScripts = [...taiLieuHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+const adminHeadScripts = [...adminHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+assert.ok(indexHeadScripts.length >= 2, 'index.html must have both <head> FOUC script and main body script');
+assert.ok(
+  adminHeadScripts[0][1].trimStart().startsWith('window.IS_ADMIN_STUDIO_PAGE = true;'),
+  'admin.html must inject window.IS_ADMIN_STUDIO_PAGE = true; at the top of the first <script> block in <head>'
+);
+assert.ok(
+  taiLieuHeadScripts[0][1].trimStart().startsWith('window.IS_DOC_LIBRARY_PAGE = true;'),
+  'tai-lieu.html must inject window.IS_DOC_LIBRARY_PAGE = true; at the top of the first <script> block in <head>'
+);
+
+function runThemeHeadScriptInVm(scriptCode, { pathname = '/index.html', initialStorage = {} } = {}) {
+  const store = new Map(Object.entries(initialStorage));
+  const props = new Map();
+  let metaContent = '#0a5149';
+  let navDotBg = '';
+  const rootEl = {
+    style: {
+      setProperty(k, v) { props.set(k, String(v)); },
+      getPropertyValue(k) { return props.get(k) || ''; }
+    },
+    dataset: {}
+  };
+  const metaEl = {
+    setAttribute(attr, val) { if (attr === 'content') metaContent = String(val); },
+    getAttribute(attr) { return attr === 'content' ? metaContent : null; }
+  };
+  const dotEl = { style: { get background() { return navDotBg; }, set background(v) { navDotBg = String(v); } } };
+  const localStorageMock = {
+    getItem(k) { return store.has(k) ? store.get(k) : null; },
+    setItem(k, v) { store.set(k, String(v)); },
+    removeItem(k) { store.delete(k); }
+  };
+  const windowMock = { location: { pathname } };
+  const documentMock = {
+    documentElement: rootEl,
+    body: null,
+    getElementById(id) {
+      if (id === 'meta-theme-color') return metaEl;
+      if (id === 'nav-theme-dot') return dotEl;
+      return null;
+    },
+    querySelector(sel) {
+      if (sel === 'meta[name="theme-color"]') return metaEl;
+      return null;
+    }
+  };
+  const ctx = {
+    window: windowMock,
+    document: documentMock,
+    localStorage: localStorageMock,
+    console
+  };
+  vm.runInNewContext(
+    `${scriptCode}\n` +
+    `__export = {\n` +
+    `  WEB_THEME_STORAGE_KEY, USER_THEME_OVERRIDE_KEY, ADMIN_THEME_STORAGE_KEY, CUSTOM_PALETTES_STORAGE_KEY,\n` +
+    `  DEFAULT_WEB_THEME_ID, DEFAULT_ADMIN_THEME_ID,\n` +
+    `  THEME_PALETTES, normalizeHexColor, hexToRgbTuple, contrastRatio, deriveCustomPaletteTokens,\n` +
+    `  applyThemePaletteToRoot, applyActiveThemeForCurrentMode, getThemeConfigSnapshot, saveCustomPalettes, loadCustomPalettes\n` +
+    `};`,
+    ctx
+  );
+  return {
+    exp: ctx.__export,
+    rootEl,
+    props,
+    getMetaContent: () => metaContent,
+    store
+  };
+}
+
+// 18d. Verify pre-paint FOUC script applies ch1_logo on index.html & tai-lieu.html vs admin_navy on admin.html
+const indexThemeVm = runThemeHeadScriptInVm(indexHeadScripts[0][1], { pathname: '/index.html' });
+assert.equal(indexThemeVm.rootEl.dataset.themeId, 'ch1_logo', 'index.html must apply ch1_logo before paint');
+assert.equal(indexThemeVm.props.get('--ink').toLowerCase(), '#0a5149');
+assert.equal(indexThemeVm.props.get('--ink-soft').toLowerCase(), '#198578');
+assert.equal(indexThemeVm.props.get('--brand-accent').toLowerCase(), '#b50415');
+assert.equal(indexThemeVm.getMetaContent().toLowerCase(), '#0a5149');
+
+const taiLieuThemeVm = runThemeHeadScriptInVm(taiLieuHeadScripts[0][1], { pathname: '/tai-lieu.html' });
+assert.equal(taiLieuThemeVm.rootEl.dataset.themeId, 'ch1_logo', 'tai-lieu.html must apply ch1_logo before paint');
+assert.equal(taiLieuThemeVm.props.get('--ink').toLowerCase(), '#0a5149');
+
+const adminThemeVm = runThemeHeadScriptInVm(adminHeadScripts[0][1], { pathname: '/admin.html' });
+assert.equal(adminThemeVm.rootEl.dataset.themeId, 'admin_navy', 'admin.html must apply distinct admin_navy before paint');
+assert.equal(adminThemeVm.props.get('--ink').toLowerCase(), '#1d4ed8');
+assert.equal(adminThemeVm.props.get('--ink-deep').toLowerCase(), '#0f172a');
+assert.equal(adminThemeVm.props.get('--paper').toLowerCase(), '#f1f5f9');
+assert.equal(adminThemeVm.getMetaContent().toLowerCase(), '#1d4ed8');
+
+// Verify switching to Student Preview mode (forceAdminMode = false) switches live to Web palette
+adminThemeVm.exp.applyActiveThemeForCurrentMode(false);
+assert.equal(adminThemeVm.rootEl.dataset.themeId, 'ch1_logo', 'Student Preview mode must switch live to Web palette ch1_logo');
+assert.equal(adminThemeVm.props.get('--ink').toLowerCase(), '#0a5149');
+adminThemeVm.exp.applyActiveThemeForCurrentMode(true);
+assert.equal(adminThemeVm.rootEl.dataset.themeId, 'admin_navy', 'Returning to Admin mode must restore admin_navy');
+
+// Verify storage override precedence (user override vs web default, admin dark slate persistence)
+const overrideVm = runThemeHeadScriptInVm(indexHeadScripts[0][1], {
+  pathname: '/index.html',
+  initialStorage: {
+    [indexThemeVm.exp.WEB_THEME_STORAGE_KEY]: 'cobalt_math',
+    [indexThemeVm.exp.USER_THEME_OVERRIDE_KEY]: 'dark_ch1'
+  }
+});
+assert.equal(overrideVm.rootEl.dataset.themeId, 'dark_ch1', 'USER_THEME_OVERRIDE_KEY must override WEB_THEME_STORAGE_KEY on public pages');
+assert.equal(overrideVm.rootEl.dataset.themeDark, '1');
+
+const adminDarkVm = runThemeHeadScriptInVm(adminHeadScripts[0][1], {
+  pathname: '/admin.html',
+  initialStorage: {
+    [indexThemeVm.exp.ADMIN_THEME_STORAGE_KEY]: 'admin_dark_slate'
+  }
+});
+assert.equal(adminDarkVm.rootEl.dataset.themeId, 'admin_dark_slate', 'ADMIN_THEME_STORAGE_KEY must persist on admin.html');
+assert.equal(adminDarkVm.rootEl.dataset.themeDark, '1');
+
+// 18e. Verify all 9 presets exist with valid token structure & WCAG AA contrast
+const { THEME_PALETTES, deriveCustomPaletteTokens, hexToRgbTuple, contrastRatio, normalizeHexColor } = indexThemeVm.exp;
+const expectedPresetIds = [
+  'ch1_logo',
+  'admin_navy',
+  'ch1_sigma_red',
+  'jade_bright',
+  'cobalt_math',
+  'forest_pine',
+  'classic_notebook',
+  'dark_ch1',
+  'admin_dark_slate'
+];
+assert.equal(THEME_PALETTES.length, 9, 'THEME_PALETTES must contain exactly 9 built-in presets');
+assert.deepEqual(Array.from(THEME_PALETTES, p => p.id), expectedPresetIds, 'THEME_PALETTES must match the 9 expected preset IDs');
+
+const requiredPaletteKeys = [
+  'id', 'name', 'desc', 'ink', 'inkRgb', 'inkDeep', 'inkDeepRgb', 'inkSoft', 'inkSoftRgb',
+  'brandAccent', 'brandAccentRgb', 'heading', 'btnFg', 'paper', 'paper2', 'surface', 'surface2',
+  'sheetBg', 'tint', 'tintBorder', 'line', 'lineStrong', 'rule', 'margin', 'text', 'muted', 'hl',
+  'headerBg', 'headerBorder', 'darkSurface', 'darkSurface2', 'darkBorder',
+  'onDarkText', 'onDarkMuted', 'onDarkAccent', 'tableRowBorder', 'tableRowHover', 'tableRowSelected', 'themeColor'
+];
+for (const pal of THEME_PALETTES) {
+  assert.equal(typeof pal.dark, 'boolean', `Preset ${pal.id} must have boolean dark flag`);
+  for (const key of requiredPaletteKeys) {
+    assert.ok(typeof pal[key] === 'string' && pal[key].length > 0, `Preset ${pal.id} missing non-empty string token: ${key}`);
+  }
+  const btnRatio = contrastRatio(hexToRgbTuple(pal.ink), hexToRgbTuple(pal.btnFg));
+  assert.ok(btnRatio >= 4.5, `Preset ${pal.id} button contrast (${btnRatio.toFixed(2)}) must be >= 4.5`);
+  const textRatio = contrastRatio(hexToRgbTuple(pal.text), hexToRgbTuple(pal.paper));
+  assert.ok(textRatio >= 4.5, `Preset ${pal.id} text-on-paper contrast (${textRatio.toFixed(2)}) must be >= 4.5`);
+}
+const ch1Preset = THEME_PALETTES.find(p => p.id === 'ch1_logo');
+assert.equal(ch1Preset.ink.toLowerCase(), '#0a5149');
+assert.equal(ch1Preset.inkSoft.toLowerCase(), '#198578');
+assert.equal(ch1Preset.brandAccent.toLowerCase(), '#b50415');
+const adminNavyPreset = THEME_PALETTES.find(p => p.id === 'admin_navy');
+assert.equal(adminNavyPreset.ink.toLowerCase(), '#1d4ed8');
+assert.equal(adminNavyPreset.inkDeep.toLowerCase(), '#0f172a');
+assert.equal(adminNavyPreset.paper.toLowerCase(), '#f1f5f9');
+
+// 18f. Pure VM tests of deriveCustomPaletteTokens(primaryHex, accentHex, isDark)
+const lightCustom = deriveCustomPaletteTokens('#0E7490', '#B50415', false);
+assert.equal(lightCustom.dark, false);
+assert.equal(lightCustom.ink, '#0E7490');
+assert.equal(lightCustom.brandAccent, '#B50415');
+assert.equal(lightCustom.btnFg, '#ffffff', 'Dark teal #0E7490 must pick #ffffff button foreground');
+assert.ok(lightCustom.btnContrast >= 4.5, 'Derived light custom palette must report contrast >= 4.5');
+assert.match(lightCustom.paper, /^#[0-9A-F]{6}$/i);
+assert.match(lightCustom.headerBg, /^rgba\(/);
+assert.equal(lightCustom.surface, '#ffffff');
+
+const darkCustom = deriveCustomPaletteTokens('#2dd4bf', '#fb7185', true);
+assert.equal(darkCustom.dark, true);
+assert.equal(darkCustom.ink, '#2DD4BF');
+assert.equal(darkCustom.brandAccent, '#FB7185');
+assert.notEqual(darkCustom.btnFg.toLowerCase(), '#ffffff', 'Bright cyan #2dd4bf must pick dark button foreground');
+assert.ok(
+  contrastRatio(hexToRgbTuple(darkCustom.ink), hexToRgbTuple(darkCustom.btnFg)) >= 4.5,
+  'Bright cyan #2dd4bf derived btnFg must achieve >= 4.5 contrast'
+);
+assert.match(darkCustom.rule, /^rgba\(/);
+assert.match(darkCustom.margin, /^rgba\(/);
+
+const brightYellowLight = deriveCustomPaletteTokens('#facc15', '#b50415', false);
+assert.notEqual(brightYellowLight.btnFg.toLowerCase(), '#ffffff', 'Bright yellow #facc15 must pick dark button foreground');
+assert.ok(
+  contrastRatio(hexToRgbTuple(brightYellowLight.ink), hexToRgbTuple(brightYellowLight.btnFg)) >= 4.5,
+  'Bright yellow #facc15 derived btnFg must achieve >= 4.5 contrast'
+);
+
+const deepBlueLight = deriveCustomPaletteTokens('#1d4ed8', '#0a5149', false);
+assert.equal(deepBlueLight.btnFg, '#ffffff', 'Deep blue #1d4ed8 must pick #ffffff button foreground');
+assert.equal(normalizeHexColor('#0af'), '#00AAFF', '3-digit shorthand HEX must normalize to 6-digit uppercase HEX');
+assert.equal(normalizeHexColor('invalid', '#0A5149'), '#0A5149', 'Invalid HEX must fall back cleanly');
+
+// 18g. Required Theme UI elements across all 3 pages
+const requiredThemeUiMarkers = [
+  'id="nav-theme-btn"',
+  'id="theme-customizer-modal"',
+  'id="theme-preset-grid"',
+  'id="theme-custom-primary-picker"',
+  'id="theme-custom-primary-hex"',
+  'id="theme-custom-name-input"',
+  'id="btn-save-custom-palette"',
+  'id="theme-saved-custom-list"',
+  'id="btn-reset-theme-default"',
+  'id="admin-pane-theme"',
+  'data-admin-tab="theme"',
+  'id="ov-theme-val"'
+];
+for (const [pageName, pageSrc] of [['index.html', html], ['tai-lieu.html', taiLieuHtml], ['admin.html', adminHtml]]) {
+  for (const marker of requiredThemeUiMarkers) {
+    assert.ok(pageSrc.includes(marker), `${pageName} missing required theme UI element: ${marker}`);
+  }
+}
+
+// 18h. Storage keys, cross-tab storage listener, "Xem Như Học Sinh" palette switch & Supabase themeConfig persistence
+assert.ok(
+  html.includes('WEB_THEME_STORAGE_KEY') &&
+  html.includes('USER_THEME_OVERRIDE_KEY') &&
+  html.includes('ADMIN_THEME_STORAGE_KEY') &&
+  html.includes('CUSTOM_PALETTES_STORAGE_KEY'),
+  'Missing one or more required theme localStorage keys'
+);
+assert.match(
+  html,
+  /window\.addEventListener\("storage"[\s\S]*?e\.key === WEB_THEME_STORAGE_KEY[\s\S]*?e\.key === USER_THEME_OVERRIDE_KEY[\s\S]*?e\.key === ADMIN_THEME_STORAGE_KEY[\s\S]*?e\.key === CUSTOM_PALETTES_STORAGE_KEY[\s\S]*?applyActiveThemeForCurrentMode\(\)/,
+  'Cross-tab storage listener must react to all 4 theme storage keys and re-apply active theme'
+);
+assert.match(
+  html,
+  /btnAdminPreviewStudent\.addEventListener\("click"[\s\S]*?document\.body\.classList\.remove\("admin-studio-page"\)[\s\S]*?applyActiveThemeForCurrentMode\(false\)/,
+  '"Xem Như Học Sinh" button must remove admin-studio-page and switch live to Web palette'
+);
+assert.match(
+  html,
+  /async function saveSiteStateToSupabase[\s\S]*?themeConfig:\s*getThemeConfigSnapshot\(\)/,
+  'saveSiteStateToSupabase must persist themeConfig snapshot'
+);
+assert.match(
+  html,
+  /async function syncSiteStateFromSupabase[\s\S]*?row\.live_dom_data\.themeConfig[\s\S]*?saveCustomPalettes[\s\S]*?ADMIN_THEME_STORAGE_KEY[\s\S]*?WEB_THEME_STORAGE_KEY[\s\S]*?applyActiveThemeForCurrentMode\(\)/,
+  'syncSiteStateFromSupabase must restore themeConfig (customPalettes, adminTheme, webTheme) and apply active theme'
+);
+
+console.log('PASS: All assertions passed (4-Col 10-Class Schedule, Timetable Parser, Admin Schedule Sync, Protected PDF Viewer, Optional/Pending Scores, 100% Vector Icons, Ch1 Math Logo & Admin Theme System).');
