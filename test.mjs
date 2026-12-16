@@ -658,4 +658,79 @@ const sampleHay = searchCtx.vnSearchNorm('01-toan-7-marie-curie-ha-noi Đề gi�
 const sampleTokens = searchCtx.vnSearchNorm('Marie Curie').split(' ').filter(Boolean);
 assert.ok(sampleTokens.every(t => sampleHay.includes(t)), 'vnSearchNorm must match "Marie Curie" against hyphenated slug title');
 
+// 20. admin.html zero-flash auth gate, ?tab= preservation, password leak removal & auth bypass closure
+assert.ok(!/IS_ADMIN_STUDIO_PAGE\) \{[\s\S]{0,260}isAdminLoggedIn = true;/.test(html), 'admin.html must not auto-set isAdminLoggedIn = true');
+assert.ok(html.includes('window.location.replace("./index.html?admin=1" + tabQuery)'), 'admin.html must redirect unauthenticated visitors to index.html?admin=1 with preserved tab');
+assert.ok(
+  html.includes('html:not([data-admin-authed="1"]) body.admin-studio-page #editor-modal { display: none !important; }'),
+  'Must include zero-flash CSS auth gate rule hiding #editor-modal until data-admin-authed="1"'
+);
+assert.ok(!html.includes('isAdminLoggedIn || isOnAdminPage()'), 'Must not bypass admin auth using isOnAdminPage()');
+assert.match(
+  html,
+  /function checkDirectAdminLink\(\)[\s\S]*?pendingAdminTabRedirect\s*=\s*params\.get\("tab"\)\s*\|\|\s*"";[\s\S]*?loginModal\.hidden\s*=\s*false;/,
+  'checkDirectAdminLink() must set pendingAdminTabRedirect before showing loginModal'
+);
+
+for (const [pageName, pageSrc] of [['index.html', html], ['tai-lieu.html', taiLieuHtml], ['admin.html', adminHtml]]) {
+  assert.ok(!pageSrc.includes('Mật khẩu mặc định là 123'), `${pageName} must not leak default password in wrong-password message`);
+  assert.ok(!pageSrc.includes('Mật khẩu mặc định ban đầu là <b>123</b>'), `${pageName} must not leak default password in security pane hint`);
+}
+
+function runAdminAuthGateVm(scriptCode, { search = '', sessionData = {} } = {}) {
+  const localStore = new Map();
+  const sessionStore = new Map(Object.entries(sessionData));
+  const props = new Map();
+  const redirectedTo = [];
+  const rootEl = {
+    style: {
+      setProperty(k, v) { props.set(k, String(v)); },
+      getPropertyValue(k) { return props.get(k) || ''; }
+    },
+    dataset: {}
+  };
+  const windowMock = {
+    location: {
+      pathname: '/admin.html',
+      search,
+      replace(url) { redirectedTo.push(String(url)); }
+    }
+  };
+  const documentMock = {
+    documentElement: rootEl,
+    body: null,
+    getElementById() { return null; },
+    querySelector() { return null; }
+  };
+  const ctx = {
+    window: windowMock,
+    document: documentMock,
+    URLSearchParams,
+    localStorage: {
+      getItem(k) { return localStore.has(k) ? localStore.get(k) : null; },
+      setItem(k, v) { localStore.set(k, String(v)); },
+      removeItem(k) { localStore.delete(k); }
+    },
+    sessionStorage: {
+      getItem(k) { return sessionStore.has(k) ? sessionStore.get(k) : null; },
+      setItem(k, v) { sessionStore.set(k, String(v)); },
+      removeItem(k) { sessionStore.delete(k); }
+    },
+    console
+  };
+  vm.runInNewContext(scriptCode, ctx);
+  return { rootEl, redirectedTo };
+}
+
+const unauthAdminVm = runAdminAuthGateVm(adminHeadScripts[0][1], { search: '?tab=theme' });
+assert.deepEqual(unauthAdminVm.redirectedTo, ['./index.html?admin=1&tab=theme'], 'Unauthenticated /admin.html?tab=theme must redirect to ./index.html?admin=1&tab=theme');
+assert.notEqual(unauthAdminVm.rootEl.dataset.adminAuthed, '1', 'Unauthenticated /admin.html must not set data-admin-authed="1"');
+
+const authAdminVm = runAdminAuthGateVm(adminHeadScripts[0][1], {
+  search: '?tab=theme',
+  sessionData: { lop_toan_anh_chi_admin_session: '1' }
+});
+assert.equal(authAdminVm.rootEl.dataset.adminAuthed, '1', 'Authenticated admin.html must set dataset.adminAuthed = "1"');
+assert.deepEqual(authAdminVm.redirectedTo, [], 'Authenticated admin.html must not redirect');
+
 console.log('PASS: All assertions passed (4-Col 10-Class Schedule, Timetable Parser, Admin Schedule Sync, Protected PDF Viewer, Optional/Pending Scores, 100% Vector Icons, Ch1 Math Logo & Admin Theme System, Cross-Site Sync & Search).');

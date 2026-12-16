@@ -1258,6 +1258,7 @@ body.admin-studio-page #editor-modal {
   position: static !important; inset: auto !important; background: transparent !important;
   backdrop-filter: none !important; display: block !important; padding: 18px 0 48px !important; z-index: 10 !important;
 }
+html:not([data-admin-authed="1"]) body.admin-studio-page #editor-modal { display: none !important; }
 body.admin-studio-page #editor-modal .modal-card {
   width: min(1240px, 100% - 32px); min-height: calc(100vh - 108px); max-height: none; overflow: visible; margin: 0 auto;
   padding: 28px 32px; border-radius: 20px; border: 1px solid var(--line);
@@ -2587,6 +2588,16 @@ function applyActiveThemeForCurrentMode(forceAdminMode) {
   try {
     const isAdminPage = Boolean(window.IS_ADMIN_STUDIO_PAGE || (window.location && /admin\.html$/i.test(window.location.pathname)));
     applyActiveThemeForCurrentMode(isAdminPage);
+    // Chặn mở trực tiếp admin.html khi chưa đăng nhập: chuyển về trang chính để nhập mật khẩu
+    if (isAdminPage && typeof sessionStorage !== "undefined") {
+      if (sessionStorage.getItem("lop_toan_anh_chi_admin_session") === "1") {
+        document.documentElement.dataset.adminAuthed = "1";
+      } else {
+        const rawTab = new URLSearchParams(window.location.search).get("tab");
+        const tabQuery = rawTab ? "&tab=" + encodeURIComponent(rawTab) : "";
+        window.location.replace("./index.html?admin=1" + tabQuery);
+      }
+    }
   } catch {}
 })();
 </script>
@@ -4278,7 +4289,7 @@ function applyActiveThemeForCurrentMode(forceAdminMode) {
 
       <div class="admin-box">
         <h4><svg class="ui-ico" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3"/></svg><span>Đổi mật khẩu truy cập Admin</span></h4>
-        <p style="margin:0 0 12px;color:var(--muted);font-size:14px">Mật khẩu mặc định ban đầu là <b>123</b>. Bạn có thể đổi sang mật khẩu mới bên dưới:</p>
+        <p style="margin:0 0 12px;color:var(--muted);font-size:14px">Bạn nên đặt mật khẩu Admin mạnh để bảo mật bảng quản trị. Đổi mật khẩu bên dưới:</p>
         <form id="change-pwd-form">
           <div class="form-grid">
             <div class="form-field">
@@ -6222,6 +6233,7 @@ document.getElementById("admin-login-form").addEventListener("submit", (e) => {
   if (entered === getAdminPassword()) {
     isAdminLoggedIn = true;
     sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+    document.documentElement.dataset.adminAuthed = "1";
     updateAdminUIState();
     loginModal.hidden = true;
     if (!isOnAdminPage()) {
@@ -6232,7 +6244,7 @@ document.getElementById("admin-login-form").addEventListener("submit", (e) => {
     const cur = studentRecords.find(s => s.code === selectedCode) || studentRecords[0];
     openEditorForStudent(cur, pendingAdminTabRedirect || "students");
   } else {
-    showStatus("login-status-msg", "Mật khẩu không đúng! (Mật khẩu mặc định là 123 hoặc bấm gửi link đặt lại qua Gmail).", true);
+    showStatus("login-status-msg", "Mật khẩu không đúng! Vui lòng kiểm tra lại hoặc bấm gửi link đặt lại mật khẩu qua Gmail.", true);
   }
 });
 
@@ -6240,6 +6252,7 @@ document.getElementById("admin-login-form").addEventListener("submit", (e) => {
 document.getElementById("btn-admin-logout").addEventListener("click", () => {
   isAdminLoggedIn = false;
   sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  delete document.documentElement.dataset.adminAuthed;
   updateAdminUIState();
   if (isOnAdminPage()) {
     window.location.href = "./index.html";
@@ -6326,6 +6339,7 @@ document.getElementById("admin-reset-form").addEventListener("submit", (e) => {
   localStorage.removeItem(RESET_TOKEN_KEY);
   isAdminLoggedIn = true;
   sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+  document.documentElement.dataset.adminAuthed = "1";
   updateAdminUIState();
   showStatus("reset-status-msg", "Đã đặt mật khẩu mới thành công!", false);
   try {
@@ -11323,7 +11337,7 @@ function isCurrentlyInAdminThemeContext() {
 
 function getActivePaletteIdForScope(scope) {
   if (scope === "admin") return getStoredAdminThemeId();
-  if (isAdminLoggedIn || isOnAdminPage()) return getStoredWebThemeId();
+  if (isAdminLoggedIn) return getStoredWebThemeId();
   return getEffectiveWebThemeId();
 }
 
@@ -11338,7 +11352,7 @@ function selectThemeForScope(paletteId, scope, syncCloud = false) {
       applyThemePaletteToRoot(pal);
     }
   } else {
-    if (isAdminLoggedIn || isOnAdminPage()) {
+    if (isAdminLoggedIn) {
       localStorage.setItem(WEB_THEME_STORAGE_KEY, pal.id);
       localStorage.removeItem(USER_THEME_OVERRIDE_KEY);
     } else {
@@ -11352,7 +11366,7 @@ function selectThemeForScope(paletteId, scope, syncCloud = false) {
   renderThemeCustomizerUI();
   renderAdminThemePane();
   updateAdminOverviewStats();
-  if (syncCloud && (isAdminLoggedIn || isOnAdminPage()) && typeof saveSiteStateToSupabase === "function") {
+  if (syncCloud && isAdminLoggedIn && typeof saveSiteStateToSupabase === "function") {
     saveSiteStateToSupabase();
   }
   return pal;
@@ -11416,7 +11430,7 @@ function renderThemeCustomizerUI() {
   const savedWrap = document.getElementById("theme-saved-custom-list");
   const scopeBar = document.getElementById("theme-scope-bar");
   const summaryPill = document.getElementById("theme-active-summary-pill");
-  const canSwitchScope = Boolean(isAdminLoggedIn || isOnAdminPage());
+  const canSwitchScope = Boolean(isAdminLoggedIn);
 
   if (scopeBar) {
     scopeBar.hidden = !canSwitchScope;
@@ -11469,7 +11483,7 @@ function renderAdminThemePane() {
 
 function openThemeCustomizerModal(preferredScope) {
   if (!themeCustomizerModal) return;
-  const canSwitchScope = Boolean(isAdminLoggedIn || isOnAdminPage());
+  const canSwitchScope = Boolean(isAdminLoggedIn);
   if (preferredScope === "admin" && canSwitchScope) {
     currentThemeModalScope = "admin";
   } else if (preferredScope === "web") {
@@ -11503,7 +11517,7 @@ function deleteCustomPaletteById(customId) {
   renderThemeCustomizerUI();
   renderAdminThemePane();
   updateAdminOverviewStats();
-  if ((isAdminLoggedIn || isOnAdminPage()) && typeof saveSiteStateToSupabase === "function") {
+  if (isAdminLoggedIn && typeof saveSiteStateToSupabase === "function") {
     saveSiteStateToSupabase();
   }
 }
@@ -11591,7 +11605,7 @@ document.getElementById("btn-reset-theme-default")?.addEventListener("click", ()
   if (currentThemeModalScope === "admin") {
     selectThemeForScope(DEFAULT_ADMIN_THEME_ID, "admin", true);
     showStatus("theme-save-status-msg", "Đã khôi phục bảng màu mặc định của Admin Studio (Xanh Navy & Slate).", false);
-  } else if (isAdminLoggedIn || isOnAdminPage()) {
+  } else if (isAdminLoggedIn) {
     selectThemeForScope(DEFAULT_WEB_THEME_ID, "web", true);
     showStatus("theme-save-status-msg", "Đã khôi phục bảng màu mặc định của Trang Web (Theo Màu Logo Ch1 Math).", false);
   } else {
@@ -11604,7 +11618,7 @@ document.getElementById("btn-reset-theme-default")?.addEventListener("click", ()
 });
 
 document.getElementById("btn-save-theme-close")?.addEventListener("click", async () => {
-  if ((isAdminLoggedIn || isOnAdminPage()) && typeof saveSiteStateToSupabase === "function") {
+  if (isAdminLoggedIn && typeof saveSiteStateToSupabase === "function") {
     await saveSiteStateToSupabase();
   }
   closeThemeCustomizerModal();
@@ -11707,7 +11721,7 @@ updateSubmissionBadgesUI();
 renderScoreTable();
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && isOnAdminPage()) {
+  if (document.visibilityState === "visible" && isOnAdminPage() && isAdminLoggedIn) {
     syncSiteStateFromSupabase();
     syncDocsFromCloudflare();
   }
@@ -11727,8 +11741,13 @@ const IS_ADMIN_STUDIO_PAGE = Boolean(
     if (IS_ADMIN_STUDIO_PAGE) {
       document.body.classList.add("admin-studio-page");
       applyActiveThemeForCurrentMode(true);
-      isAdminLoggedIn = true;
-      sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+      if (!isAdminLoggedIn) {
+        const rawTab = params.get("tab");
+        const tabQuery = rawTab ? "&tab=" + encodeURIComponent(rawTab) : "";
+        window.location.replace("./index.html?admin=1" + tabQuery);
+        return;
+      }
+      document.documentElement.dataset.adminAuthed = "1";
       updateAdminUIState();
       syncDocsFromCloudflare();
       const cur = studentRecords.find(s => s.code === selectedCode) || studentRecords[0];
@@ -11741,6 +11760,7 @@ const IS_ADMIN_STUDIO_PAGE = Boolean(
         const cur = studentRecords.find(s => s.code === selectedCode) || studentRecords[0];
         openEditorForStudent(cur, tabParam);
       } else {
+        pendingAdminTabRedirect = params.get("tab") || "";
         loginModal.hidden = false;
         setTimeout(() => {
           const inp = document.getElementById("admin-pwd-input");
