@@ -16,7 +16,7 @@ const taiLieuGenerated = html
   )
   .replace('<body>', '<body class="doc-library-page">')
   .replace(/href="#(gioi-thieu|lop-hoc|thanh-tich|tai-lieu|tra-cuu-diem|lien-he)"/g, 'href="./index.html#$1"')
-  .replace('<div class="doc-lib-shell" id="kho-tai-lieu" hidden>', '<div class="doc-lib-shell" id="kho-tai-lieu">')
+  .replace('<div class="doc-lib-shell reveal" id="kho-tai-lieu" hidden>', '<div class="doc-lib-shell reveal" id="kho-tai-lieu">')
   .replace('<script>', '<script>\nwindow.IS_DOC_LIBRARY_PAGE = true;');
 fs.writeFileSync(taiLieuUrl, taiLieuGenerated, 'utf8');
 
@@ -451,8 +451,10 @@ function runThemeHeadScriptInVm(scriptCode, { pathname = '/index.html', initialS
     `${scriptCode}\n` +
     `__export = {\n` +
     `  WEB_THEME_STORAGE_KEY, USER_THEME_OVERRIDE_KEY, ADMIN_THEME_STORAGE_KEY, CUSTOM_PALETTES_STORAGE_KEY,\n` +
-    `  DEFAULT_WEB_THEME_ID, DEFAULT_ADMIN_THEME_ID,\n` +
-    `  THEME_PALETTES, normalizeHexColor, hexToRgbTuple, contrastRatio, deriveCustomPaletteTokens,\n` +
+    `  WEB_SHEET_STYLE_KEY, USER_SHEET_STYLE_OVERRIDE_KEY, WEB_BACKDROP_STYLE_KEY, USER_BACKDROP_STYLE_OVERRIDE_KEY,\n` +
+    `  DEFAULT_WEB_THEME_ID, DEFAULT_ADMIN_THEME_ID, DEFAULT_SHEET_STYLE_ID, DEFAULT_BACKDROP_STYLE_ID,\n` +
+    `  THEME_PALETTES, SHEET_STYLES, BACKDROP_STYLES, normalizeHexColor, hexToRgbTuple, contrastRatio,\n` +
+    `  deriveCustomPaletteTokens, deriveDiagramTokens, applySurfaceStylesToRoot,\n` +
     `  applyThemePaletteToRoot, applyActiveThemeForCurrentMode, getThemeConfigSnapshot, saveCustomPalettes, loadCustomPalettes\n` +
     `};`,
     ctx
@@ -733,4 +735,109 @@ const authAdminVm = runAdminAuthGateVm(adminHeadScripts[0][1], {
 assert.equal(authAdminVm.rootEl.dataset.adminAuthed, '1', 'Authenticated admin.html must set dataset.adminAuthed = "1"');
 assert.deepEqual(authAdminVm.redirectedTo, [], 'Authenticated admin.html must not redirect');
 
-console.log('PASS: All assertions passed (4-Col 10-Class Schedule, Timetable Parser, Admin Schedule Sync, Protected PDF Viewer, Optional/Pending Scores, 100% Vector Icons, Ch1 Math Logo & Admin Theme System, Cross-Site Sync & Search).');
+// 21. Verify Full Theme Sync (Hero Sheet, Diagrams, Document Cards, Sample Canvas, Dark Mode), Paper/Backdrop Styles & Home/Back Navigation
+// 21a. Diagram token contrast >= 4.5:1 across all 9 presets + extreme custom colors, dark sheetBg, and dynamic PDF watermark
+const { deriveDiagramTokens, SHEET_STYLES, BACKDROP_STYLES } = indexThemeVm.exp;
+for (const pal of THEME_PALETTES) {
+  if (pal.dark) {
+    assert.notEqual(pal.sheetBg.toLowerCase(), '#fffdf8', `Dark preset ${pal.id} must not use bright #fffdf8 sheetBg`);
+  }
+  const d = deriveDiagramTokens(pal.ink, pal.brandAccent, pal.dark, pal.sheetBg, pal);
+  const bgRgb = hexToRgbTuple(d.sheetBg);
+  for (const tok of ['diagPrimary', 'diagAccent', 'diagAux', 'diagTitle', 'diagInk', 'diagMuted']) {
+    const ratio = contrastRatio(hexToRgbTuple(d[tok]), bgRgb);
+    assert.ok(ratio >= 4.5, `Preset ${pal.id} ${tok} (${d[tok]}) on ${d.sheetBg} contrast ${ratio.toFixed(2)} must be >= 4.5`);
+  }
+}
+assert.notEqual(darkCustom.sheetBg.toLowerCase(), '#fffdf8', 'Custom dark palette must derive dark sheetBg');
+const yellowDiag = deriveDiagramTokens('#facc15', '#b50415', false, '#fffdf8', brightYellowLight);
+assert.ok(
+  contrastRatio(hexToRgbTuple(yellowDiag.diagPrimary), hexToRgbTuple(yellowDiag.sheetBg)) >= 4.5,
+  'Bright yellow custom primary must clamp --diag-primary for >= 4.5 contrast on light sheet'
+);
+assert.ok(indexThemeVm.props.get('--diag-primary').toLowerCase() === '#0a5149', 'ch1_logo --diag-primary must be #0a5149');
+assert.ok(indexThemeVm.props.get('--diag-accent').toLowerCase() === '#b50415', 'ch1_logo --diag-accent must be #b50415');
+assert.ok(indexThemeVm.props.get('--pdf-watermark-bg').includes('rgba(10%2C%2081%2C%2073%2C0.06)'), 'applyThemePaletteToRoot must sync --pdf-watermark-bg with palette inkRgb');
+
+// 21b. Zero hardcoded hex/rgba colors inside SHEET_SLIDES and getDocMiniSvg (except var(--btn-fg, #ffffff) fallback)
+const sheetSlidesMatch = html.match(/const SHEET_SLIDES = \{[\s\S]*?\n\};/);
+assert.ok(sheetSlidesMatch, 'SHEET_SLIDES block not found');
+assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(sheetSlidesMatch[0]), 'SHEET_SLIDES must not contain any hardcoded HEX colors');
+assert.ok(!/rgba?\(\s*\d/.test(sheetSlidesMatch[0]), 'SHEET_SLIDES must not contain any hardcoded rgb()/rgba() colors');
+
+const docMiniSvgMatch = html.match(/function getDocMiniSvg\(type\) \{[\s\S]*?\n\}/);
+assert.ok(docMiniSvgMatch, 'getDocMiniSvg block not found');
+const docMiniStripped = docMiniSvgMatch[0].replace(/var\(--btn-fg,\s*#ffffff\)/g, '');
+assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(docMiniStripped), 'getDocMiniSvg must not contain hardcoded HEX colors');
+assert.ok(!/rgba?\(\s*\d/.test(docMiniStripped), 'getDocMiniSvg must not contain hardcoded numeric rgb()/rgba() colors');
+
+// 21c. 5 Animated Paper Sheet styles & 5 Backdrop styles + pre-paint persistence + UI across all 3 pages + Admin Studio backdrop isolation
+assert.deepEqual(Array.from(SHEET_STYLES, s => s.id), ['ruled', 'grid', 'dot', 'blueprint', 'chalkboard']);
+assert.deepEqual(Array.from(BACKDROP_STYLES, b => b.id), ['notebook', 'coord_grid', 'dot_matrix', 'ambient_mesh', 'clean_canvas']);
+const surfaceVm = runThemeHeadScriptInVm(indexHeadScripts[0][1], {
+  pathname: '/index.html',
+  initialStorage: {
+    [indexThemeVm.exp.WEB_SHEET_STYLE_KEY]: 'grid',
+    [indexThemeVm.exp.USER_SHEET_STYLE_OVERRIDE_KEY]: 'blueprint',
+    [indexThemeVm.exp.WEB_BACKDROP_STYLE_KEY]: 'coord_grid',
+    [indexThemeVm.exp.USER_BACKDROP_STYLE_OVERRIDE_KEY]: 'ambient_mesh'
+  }
+});
+assert.equal(surfaceVm.rootEl.dataset.sheetStyle, 'blueprint', 'User sheet style override must apply before paint');
+assert.equal(surfaceVm.rootEl.dataset.backdropStyle, 'ambient_mesh', 'User backdrop style override must apply before paint');
+const snap = surfaceVm.exp.getThemeConfigSnapshot();
+assert.equal(snap.sheetStyle, 'grid', 'getThemeConfigSnapshot must expose stored web sheetStyle');
+assert.equal(snap.backdropStyle, 'coord_grid', 'getThemeConfigSnapshot must expose stored web backdropStyle');
+for (const [pageName, pageSrc] of [['index.html', html], ['tai-lieu.html', taiLieuHtml], ['admin.html', adminHtml]]) {
+  for (const marker of [
+    'id="theme-surface-options-box"',
+    'id="theme-sheet-style-grid"',
+    'id="theme-backdrop-style-grid"',
+    'id="admin-sheet-style-grid"',
+    'id="admin-backdrop-style-grid"',
+    'html[data-sheet-style="blueprint"]',
+    'html[data-sheet-style="chalkboard"]',
+    'html[data-backdrop-style="ambient_mesh"]',
+    'html[data-backdrop-style="clean_canvas"]',
+    'html[data-backdrop-style] body.admin-studio-page::before'
+  ]) {
+    assert.ok(pageSrc.includes(marker), `${pageName} missing surface style marker: ${marker}`);
+  }
+}
+
+// 21d. Navbar "Thầy Huỳnh Thanh Chí" Home link across all 3 pages + mobile Home pill
+for (const [pageName, pageSrc] of [['index.html', html], ['tai-lieu.html', taiLieuHtml], ['admin.html', adminHtml]]) {
+  assert.ok(pageSrc.includes('<a class="brand" id="nav-brand-home" href="./index.html">'), `${pageName} navbar brand must link to ./index.html`);
+  assert.ok(!pageSrc.includes('<a class="brand" href="#">'), `${pageName} must not have broken <a class="brand" href="#">`);
+  assert.ok(pageSrc.includes('class="mobile-home-pill" href="./index.html"'), `${pageName} mobile quick nav must include Home pill`);
+}
+assert.ok(html.includes('function handleBrandHomeClick(') && html.includes('function navigateBackOrHome('), 'Must define Home & Back navigation handlers');
+
+// 21e. Document Library & Protected PDF Viewer Back/Home Navigation + Escape key + popstate + no flash on index.html
+assert.ok(html.includes('<div class="doc-lib-shell reveal" id="kho-tai-lieu" hidden>'), 'index.html must mark #kho-tai-lieu hidden to avoid flash');
+assert.ok(taiLieuHtml.includes('<div class="doc-lib-shell reveal" id="kho-tai-lieu">'), 'tai-lieu.html must remove hidden from #kho-tai-lieu');
+for (const marker of [
+  'id="doc-lib-nav-bar"',
+  'id="btn-doc-lib-back"',
+  'id="btn-doc-lib-home"',
+  'id="pdf-back-btn"',
+  'id="pdf-home-btn"',
+  'class="pdf-logo-pill"',
+  'id="student-doc-login-home-btn"',
+  'function closeProtectedPdfViewer(',
+  'skipHistoryBack: true',
+  '.pdf-ctrl-btn[hidden], .surface-style-box[hidden] { display: none !important; }',
+  'pdfViewerOpen: true',
+  'window.addEventListener("popstate"'
+]) {
+  assert.ok(html.includes(marker) && taiLieuHtml.includes(marker), `Missing doc viewer/library navigation marker: ${marker}`);
+}
+
+// 21f. Live computed CSS vars in drawSampleMathPageOnCanvas & zero inline color:var(--ink-deep) dark-mode bugs
+const canvasFnMatch = html.match(/function drawSampleMathPageOnCanvas\([\s\S]*?\n\}/);
+assert.ok(canvasFnMatch, 'drawSampleMathPageOnCanvas not found');
+assert.ok(canvasFnMatch[0].includes('getComputedStyle(document.documentElement)'), 'drawSampleMathPageOnCanvas must read live computed theme tokens');
+assert.ok(!canvasFnMatch[0].includes('#650f12') && !canvasFnMatch[0].includes('#a11e21'), 'drawSampleMathPageOnCanvas must not hardcode legacy maroon colors');
+assert.ok(!/(?:^|[^-])color:\s*var\(--ink-deep\)/.test(html), 'Must not use unreadable color: var(--ink-deep) on surface backgrounds in Dark Mode');
+
+console.log('PASS: All assertions passed (4-Col 10-Class Schedule, Timetable Parser, Admin Schedule Sync, Protected PDF Viewer, Optional/Pending Scores, 100% Vector Icons, Ch1 Math Logo & Admin Theme System, Paper/Backdrop Customizer, Home/Back Nav, Cross-Site Sync & Search).');
