@@ -12520,20 +12520,23 @@ if (adminBoxEl && window.location.protocol.startsWith("http")) {
 async function syncExamPortalSummaryFromSupabase() {
   if (!isSupabaseConfigured()) return false;
   try {
-    const res = await fetch(`${supabaseCfg.url}/rest/v1/khao_thi_state?id=eq.main&select=exams,homeworks`, {
+    // Trang thi thử không cho đọc thẳng bảng nữa: chỉ xin số đếm qua hàm kt_public trên máy chủ
+    const res = await fetch(`${supabaseCfg.url}/rest/v1/rpc/kt_public`, {
+      method: "POST",
       headers: {
         "apikey": supabaseCfg.anonKey,
-        "Authorization": `Bearer ${supabaseCfg.anonKey}`
-      }
+        "Authorization": `Bearer ${supabaseCfg.anonKey}`,
+        "Content-Type": "application/json"
+      },
+      body: "{}"
     });
     if (!res.ok) return false;
-    const rows = await res.json();
-    const row = Array.isArray(rows) && rows[0] ? rows[0] : null;
-    if (!row) return false;
-    const activeExams = Array.isArray(row.exams) ? row.exams.filter(e => e && e.is_active !== false).length : 0;
-    const hwItems = Array.isArray(row.homeworks) ? row.homeworks.filter(h => h && h.is_active !== false) : [];
-    const activeBtvn = hwItems.filter(h => h.itemKind === "homework" || h.hwMode === "photo" || h.hwMode === "interactive").length;
-    const activeDocs = Math.max(0, hwItems.length - activeBtvn);
+    const info = await res.json();
+    if (!info || info.ok !== true || !info.counts) return false;
+    const toCount = (v) => Math.max(0, Math.floor(Number(v)) || 0);
+    const activeExams = toCount(info.counts.exams);
+    const activeBtvn = toCount(info.counts.homeworks);
+    const activeDocs = toCount(info.counts.documents);
 
     const heroBadge = document.getElementById("hero-live-exam-badge");
     const heroText = document.getElementById("hero-live-exam-text");

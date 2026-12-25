@@ -944,4 +944,92 @@ const examCircleOut = tileSvgCtx.__svg('exam_sheet:circle');
 assert.ok(examCubicOut.includes('ĐỀ THI A4') && examCubicOut.includes('10đ'), 'getDocMiniSvg(exam_sheet:*) must preserve ĐỀ THI A4 and 10đ');
 assert.notEqual(examCubicOut, examCircleOut, 'Distinct exam_sheet flavors must render distinct curriculum diagrams');
 
-console.log('PASS: All assertions passed (4-Col 10-Class Schedule, Timetable Parser, Admin Schedule Sync, Protected PDF Viewer, Optional/Pending Scores, 100% Vector Icons, Ch1 Math Logo & Admin Theme System, Paper/Backdrop Customizer, Home/Back Nav, Moving Cards Bounce/Pause & Synced Tile SVGs, Cross-Site Sync & Search).');
+// 23. Verify exam portal summary only calls the kt_public RPC (never the locked khao_thi_* tables), counts correctly & survives server failures
+async function runExamSummaryVm(pageSrc, respond, { configured = true, hasElements = true } = {}) {
+  const fnMatch = pageSrc.match(/async function syncExamPortalSummaryFromSupabase\(\) \{[\s\S]*?\n\}/);
+  assert.ok(fnMatch, 'syncExamPortalSummaryFromSupabase not found');
+  const calls = [];
+  const els = {
+    'hero-live-exam-badge': { hidden: true },
+    'hero-live-exam-text': { textContent: 'chữ gốc' },
+    'live-btvn-summary-pill': { textContent: 'nút gốc' }
+  };
+  const ctx = {
+    supabaseCfg: { url: 'https://may-chu-gia.example', anonKey: 'khoa-gia' },
+    isSupabaseConfigured: () => configured,
+    document: { getElementById: id => (hasElements && els[id]) || null },
+    fetch: async (url, init) => {
+      calls.push({ url: String(url), init: init || {} });
+      return respond();
+    }
+  };
+  const result = await vm.runInNewContext(`${fnMatch[0]}\nsyncExamPortalSummaryFromSupabase();`, ctx);
+  return {
+    result,
+    calls,
+    badgeHidden: els['hero-live-exam-badge'].hidden,
+    heroText: els['hero-live-exam-text'].textContent,
+    pillText: els['live-btvn-summary-pill'].textContent
+  };
+}
+const rpcReply = (body, status = 200) => () => ({ ok: status >= 200 && status < 300, status, json: async () => body });
+const rpcCounts = (exams, homeworks, documents) => rpcReply({ ok: true, counts: { exams, homeworks, documents }, settings: {}, homeworks: [] });
+
+for (const [pageName, pageSrc] of [['index.html', html], ['tai-lieu.html', taiLieuHtml], ['admin.html', adminHtml]]) {
+  assert.ok(!/khao_thi_|khao-thi-pdfs/.test(pageSrc), `${pageName} must not touch exam portal tables/bucket directly`);
+  assert.match(pageSrc, /\nsyncExamPortalSummaryFromSupabase\(\);\n/, `${pageName} must still sync exam portal summary on load`);
+
+  // 23a. Exactly one POST /rest/v1/rpc/kt_public with an empty JSON object body and the public key headers
+  const full = await runExamSummaryVm(pageSrc, rpcCounts(3, 2, 5));
+  assert.equal(full.calls.length, 1, `${pageName} must call the server exactly once`);
+  assert.equal(full.calls[0].url, 'https://may-chu-gia.example/rest/v1/rpc/kt_public');
+  assert.equal(full.calls[0].init.method, 'POST');
+  assert.equal(full.calls[0].init.body, '{}');
+  assert.deepEqual({ ...full.calls[0].init.headers }, {
+    'apikey': 'khoa-gia',
+    'Authorization': 'Bearer khoa-gia',
+    'Content-Type': 'application/json'
+  });
+
+  // 23b. Counts map to the unchanged Vietnamese wording
+  assert.equal(full.result, true);
+  assert.equal(full.badgeHidden, false);
+  assert.equal(full.heroText, 'Đang mở: 3 đề thi · 2 BTVN');
+  assert.equal(full.pillText, 'Giao & Nộp BTVN (3 đề thi · 2 BTVN)');
+  assert.equal((await runExamSummaryVm(pageSrc, rpcCounts(4, 0, 9))).heroText, 'Đang mở: 4 đề thi');
+  assert.equal((await runExamSummaryVm(pageSrc, rpcCounts(0, 6, 9))).heroText, 'Đang mở: 6 BTVN');
+  assert.equal((await runExamSummaryVm(pageSrc, rpcCounts(0, 0, 9))).heroText, 'Đang mở: 9 chuyên đề');
+
+  // 23c. Nothing open, or junk counts: keep the original text and hidden badge
+  for (const reply of [rpcCounts(0, 0, 0), rpcCounts(null, 'abc', -4), rpcReply({ ok: true, counts: {} })]) {
+    const none = await runExamSummaryVm(pageSrc, reply);
+    assert.deepEqual([none.result, none.badgeHidden, none.heroText, none.pillText], [true, true, 'chữ gốc', 'nút gốc']);
+  }
+
+  // 23d. Server unreachable, not deployed yet, refusing, or replying garbage: resolve false, never throw, never touch the page
+  const badReplies = {
+    'network down': () => { throw new TypeError('Failed to fetch'); },
+    'HTTP 404': rpcReply({ code: 'PGRST202' }, 404),
+    'HTTP 500': rpcReply({ ok: true, counts: { exams: 1, homeworks: 1, documents: 1 } }, 500),
+    'ok:false': rpcReply({ ok: false, error: 'invalid', counts: { exams: 1, homeworks: 1, documents: 1 } }),
+    'missing counts': rpcReply({ ok: true }),
+    'null body': rpcReply(null),
+    'old table-style rows': rpcReply([{ exams: [{}], homeworks: [{}] }]),
+    'not JSON': () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token <'); } })
+  };
+  for (const [caseName, reply] of Object.entries(badReplies)) {
+    const bad = await runExamSummaryVm(pageSrc, reply);
+    assert.deepEqual(
+      [bad.result, bad.calls.length, bad.badgeHidden, bad.heroText, bad.pillText],
+      [false, 1, true, 'chữ gốc', 'nút gốc'],
+      `${pageName} must stay intact when server fails: ${caseName}`
+    );
+  }
+
+  // 23e. Page without the summary elements must not break; unconfigured Supabase must not call the server
+  assert.equal((await runExamSummaryVm(pageSrc, rpcCounts(3, 2, 5), { hasElements: false })).result, true);
+  const off = await runExamSummaryVm(pageSrc, rpcCounts(3, 2, 5), { configured: false });
+  assert.deepEqual([off.result, off.calls.length], [false, 0]);
+}
+
+console.log('PASS: All assertions passed (4-Col 10-Class Schedule, Timetable Parser, Admin Schedule Sync, Protected PDF Viewer, Optional/Pending Scores, 100% Vector Icons, Ch1 Math Logo & Admin Theme System, Paper/Backdrop Customizer, Home/Back Nav, Moving Cards Bounce/Pause & Synced Tile SVGs, Cross-Site Sync & Search, Exam Portal Summary via kt_public).');
