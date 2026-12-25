@@ -840,4 +840,108 @@ assert.ok(canvasFnMatch[0].includes('getComputedStyle(document.documentElement)'
 assert.ok(!canvasFnMatch[0].includes('#650f12') && !canvasFnMatch[0].includes('#a11e21'), 'drawSampleMathPageOnCanvas must not hardcode legacy maroon colors');
 assert.ok(!/(?:^|[^-])color:\s*var\(--ink-deep\)/.test(html), 'Must not use unreadable color: var(--ink-deep) on surface backgrounds in Dark Mode');
 
-console.log('PASS: All assertions passed (4-Col 10-Class Schedule, Timetable Parser, Admin Schedule Sync, Protected PDF Viewer, Optional/Pending Scores, 100% Vector Icons, Ch1 Math Logo & Admin Theme System, Paper/Backdrop Customizer, Home/Back Nav, Cross-Site Sync & Search).');
+// 22. Verify Smooth Moving Document Cards, Hover Bounce/Scale/Pause-Resume & Theme-Synced Tile Illustrations
+// 22a. Safe non-clipping stage geometry, GPU spring bounce hover CSS, edge fade mask & paper-style synced tile surfaces
+for (const [pageName, pageSrc] of [['index.html', html], ['tai-lieu.html', taiLieuHtml]]) {
+  assert.ok(
+    pageSrc.includes('height: calc(var(--bay-w) * 1.62); min-height: 398px;') &&
+    pageSrc.includes('mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);') &&
+    pageSrc.includes('display: flex; column-gap: var(--gap);') &&
+    pageSrc.includes('transition: transform .46s cubic-bezier(.34, 1.56, .64, 1)') &&
+    pageSrc.includes('transform: translate3d(0, -14px, 0) scale(1.075);') &&
+    pageSrc.includes('z-index: 300 !important;') &&
+    pageSrc.includes('.locker__bay.is-hovered .locker__cubby') &&
+    pageSrc.includes('.locker__bay:focus-within .locker__cubby') &&
+    pageSrc.includes('@media (hover: hover) and (pointer: fine)') &&
+    pageSrc.includes('transform: translate3d(0, -6px, 0) scale(1.018);') &&
+    pageSrc.includes('html[data-sheet-style="grid"] .doc-card__preview') &&
+    pageSrc.includes('html[data-sheet-style="dot"] .doc-card__preview') &&
+    pageSrc.includes('html[data-sheet-style="blueprint"] .doc-card__preview') &&
+    pageSrc.includes('html[data-sheet-style="chalkboard"] .doc-card__preview') &&
+    pageSrc.includes('--tile-pill-bg:') &&
+    pageSrc.includes('--tile-pill-fg:') &&
+    pageSrc.includes('class="doc-lib-card__preview-row"'),
+    `${pageName} missing upgraded moving-card bounce/pause CSS or paper-synced tile illustration styles`
+  );
+}
+
+// 22b. .locker__dim and .locker__haze rendered inside .locker__cubby + cached conveyor + hover pause/resume + reduced-motion JS guard
+assert.match(
+  html,
+  /<div class="locker__cubby">\s*<span class="locker__dim"[\s\S]*?<span class="locker__haze"[\s\S]*?<button type="button" class="locker__doc"/,
+  '.locker__dim and .locker__haze must be children inside .locker__cubby so hover scale/lift stays aligned'
+);
+assert.ok(
+  html.includes('let cachedLockerDocs = [];') &&
+  html.includes('let lockerBayCache = [];') &&
+  html.includes('function measureLockerGapPx()') &&
+  html.includes('function resetLockerHoverFocusState()') &&
+  html.includes('Math.sqrt(d * d + 0.06)') &&
+  html.includes('200 - Math.round(abs * 100) + (isAct ? 25 : 0)') &&
+  html.includes('1 - Math.exp(-6.5 * dt)') &&
+  html.includes('1 - Math.exp(-9.5 * dt)') &&
+  html.includes('window.matchMedia("(prefers-reduced-motion: reduce)")') &&
+  html.includes('new IntersectionObserver(') &&
+  html.includes('stage.dataset.paused = "true"') &&
+  html.includes('stage.addEventListener("pointerover"') &&
+  html.includes('stage.addEventListener("pointerleave"') &&
+  html.includes('stage.addEventListener("focusin"') &&
+  html.includes('stage.addEventListener("focusout"') &&
+  html.includes('stage.addEventListener("click"'),
+  'Missing cached conveyor motion, smooth arc, hover/focus pause-resume, reduced-motion, or unified click handlers'
+);
+
+// 22c. Pure VM checks on resolveDocSvgVariant and getDocMiniSvg
+const resolveVariantMatch = html.match(/function resolveDocSvgVariant\(doc\) \{[\s\S]*?\n\}/);
+assert.ok(resolveVariantMatch && docMiniSvgMatch, 'resolveDocSvgVariant and getDocMiniSvg must both exist');
+const tileSvgCtx = {};
+vm.runInNewContext(
+  `${vnNormMatch[0]}\n${resolveVariantMatch[0]}\n${docMiniSvgMatch[0]}\n__resolve=resolveDocSvgVariant;\n__svg=getDocMiniSvg;`,
+  tileSvgCtx
+);
+assert.equal(tileSvgCtx.__resolve({ id: 'DOC01', title: 'Hàm số & Bảng biến thiên', cat: 'Khối 12', svgType: 'pdf_a4' }), 'pdf_a4:cubic');
+assert.equal(tileSvgCtx.__resolve({ id: 'DOC02', title: 'Hình học Không gian Oxyz', cat: 'Khối 12', svgType: 'pdf_a4' }), 'pdf_a4:oxyz');
+assert.equal(tileSvgCtx.__resolve({ id: 'DOC03', title: 'Đề thi vào 10 Đường tròn', cat: 'Khối 9', svgType: 'exam_sheet' }), 'exam_sheet:circle');
+assert.equal(tileSvgCtx.__resolve({ id: 'DOC04', title: 'Hình Chóp & Đạo Hàm', cat: 'Toán 11', svgType: 'pdf_a4' }), 'pdf_a4:pyramid');
+assert.equal(tileSvgCtx.__resolve({ id: 'DOC05', title: 'Nguyên hàm Tích phân', cat: 'Khối 12', svgType: 'pdf_a4' }), 'pdf_a4:integral');
+assert.equal(tileSvgCtx.__resolve({ id: 'DOC06', title: 'Hàm số Bậc hai Parabol', cat: 'Toán 10', svgType: 'pdf_a4' }), 'pdf_a4:parabola');
+assert.equal(tileSvgCtx.__resolve({ id: 'DOC07', title: 'Định lí Thales tam giác', cat: 'Toán THCS', svgType: 'pdf_a4' }), 'pdf_a4:geom');
+assert.equal(tileSvgCtx.__resolve({ id: 'DOC08', title: 'Bất kì', svgType: 'custom_oxyz' }), 'custom_oxyz');
+assert.equal(tileSvgCtx.__resolve({ id: 'DOC09', title: 'Bất kì', svgType: 'book_doc' }), 'book_doc');
+const grade10ThptVar = tileSvgCtx.__resolve({
+  id: 'CF168',
+  title: 'Kiểm Tra Cuối Kì I Toán 10 — 168-toan-10-thpt-a-tran-hung-dao-ninh-binh',
+  cat: 'Toán 10 · Nền tảng',
+  svgType: 'exam_sheet'
+});
+assert.ok(
+  ['exam_sheet:parabola', 'exam_sheet:circle', 'exam_sheet:geom'].includes(grade10ThptVar),
+  `Grade 10 THPT school exam must not be misclassified as Grade 12 integral/oxyz (got ${grade10ThptVar})`
+);
+const grade11ThptVar = tileSvgCtx.__resolve({
+  id: 'CF235',
+  title: 'Kiểm Tra Cuối Kì I Toán 11 — 235-toan-11-thpt-chuyen-chu-van-an-ha-noi',
+  cat: 'Toán 11 · Chuyên sâu',
+  svgType: 'exam_sheet'
+});
+assert.ok(
+  ['exam_sheet:pyramid', 'exam_sheet:cubic', 'exam_sheet:parabola'].includes(grade11ThptVar),
+  `Grade 11 THPT school exam must not be misclassified as Grade 12 integral/oxyz (got ${grade11ThptVar})`
+);
+
+for (const sampleType of ['pdf_a4', 'exam_sheet', 'exam_sheet:cubic', 'exam_sheet:circle', 'exam_sheet:oxyz', 'book_doc', 'custom_oxyz', 'custom_cubic']) {
+  const out = tileSvgCtx.__svg(sampleType);
+  assert.ok(out.includes('viewBox="0 0 180 120"'), `getDocMiniSvg(${sampleType}) must use full-frame viewBox="0 0 180 120"`);
+  assert.ok(out.includes('--diag-primary'), `getDocMiniSvg(${sampleType}) must use --diag-primary theme token`);
+  const stripped = out.replace(/var\(--btn-fg,\s*#ffffff\)/g, '');
+  assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(stripped), `getDocMiniSvg(${sampleType}) must not emit hardcoded HEX`);
+  assert.ok(!/rgba?\(\s*\d/.test(stripped), `getDocMiniSvg(${sampleType}) must not emit hardcoded numeric rgb()/rgba()`);
+}
+const pdfA4Out = tileSvgCtx.__svg('pdf_a4');
+assert.ok(pdfA4Out.includes('FILE · PDF') && pdfA4Out.includes('>A4</text>'), 'getDocMiniSvg(pdf_a4) must preserve FILE · PDF and >A4</text>');
+const examCubicOut = tileSvgCtx.__svg('exam_sheet:cubic');
+const examCircleOut = tileSvgCtx.__svg('exam_sheet:circle');
+assert.ok(examCubicOut.includes('ĐỀ THI A4') && examCubicOut.includes('10đ'), 'getDocMiniSvg(exam_sheet:*) must preserve ĐỀ THI A4 and 10đ');
+assert.notEqual(examCubicOut, examCircleOut, 'Distinct exam_sheet flavors must render distinct curriculum diagrams');
+
+console.log('PASS: All assertions passed (4-Col 10-Class Schedule, Timetable Parser, Admin Schedule Sync, Protected PDF Viewer, Optional/Pending Scores, 100% Vector Icons, Ch1 Math Logo & Admin Theme System, Paper/Backdrop Customizer, Home/Back Nav, Moving Cards Bounce/Pause & Synced Tile SVGs, Cross-Site Sync & Search).');

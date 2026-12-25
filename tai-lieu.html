@@ -47,6 +47,9 @@
   --diag-title: #063630;
   --diag-ink: #132623;
   --diag-muted: #4b635f;
+  --tile-pill-bg: var(--ink);
+  --tile-pill-fg: var(--btn-fg, #ffffff);
+  --tile-pill-stroke: transparent;
   --pdf-watermark-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='180' viewBox='0 0 280 180'%3E%3Cg transform='rotate(-24 140 90)' fill='rgba(10%2C81%2C73%2C0.06)' font-family='sans-serif' font-size='12' font-weight='700'%3E%3Ctext x='12' y='60'%3EL%E1%BB%9AP TO%C3%81N ANH CH%C3%8D %E2%80%A2 C%E1%BA%A4M T%E1%BA%A2I XU%E1%BB%90NG%3C/text%3E%3Ctext x='24' y='130'%3EB%E1%BA%A2O M%E1%BA%ACT T%C3%80I LI%E1%BB%86U %E2%80%A2 CH%E1%BB%88 XEM ONLINE%3C/text%3E%3C/g%3E%3C/svg%3E");
   --tint: #e2f1ed;
   --tint-border: #b6d8d0;
@@ -1049,16 +1052,18 @@ input[type="checkbox"]:checked::before { transform: scale(1); }
 }
 
 .locker {
-  --gap: clamp(130px, 15.5vw, 205px);
-  --bay-w: clamp(195px, 21vw, 256px);
+  --gap: clamp(142px, 16vw, 212px);
+  --bay-w: clamp(196px, 21vw, 256px);
   --fade: .22;
-  --bay-r: 16px;
+  --bay-r: 18px;
   position: relative; margin-top: 6px;
 }
 .locker__stage {
-  height: calc(var(--bay-w) * 1.38); min-height: 310px;
+  height: calc(var(--bay-w) * 1.62); min-height: 398px;
   position: relative; overflow: hidden;
   cursor: var(--cursor-grab) !important; user-select: none; -webkit-user-select: none; touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
 }
 .locker__stage[data-dragging="true"] { cursor: var(--cursor-grabbing) !important; }
 .locker__light {
@@ -1067,38 +1072,114 @@ input[type="checkbox"]:checked::before { transform: scale(1); }
   background: radial-gradient(50% 60% at 50% 28%, rgba(var(--ink-soft-rgb), .14), transparent 76%);
 }
 .locker__floor {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 20%; pointer-events: none;
-  background: linear-gradient(180deg, rgba(var(--ink-deep-rgb), .09), transparent 2px), radial-gradient(55% 100% at 50% 0%, rgba(var(--ink-deep-rgb), .08), transparent 72%);
+  position: absolute; left: 0; right: 0; bottom: 0; height: 18%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(var(--ink-deep-rgb), .08), transparent 2px), radial-gradient(55% 100% at 50% 0%, rgba(var(--ink-deep-rgb), .07), transparent 72%);
 }
 .locker__row {
-  perspective: 1600px; perspective-origin: 0 42%;
+  perspective: 1600px; perspective-origin: 0 44%;
   position: absolute; top: 0; bottom: 0; left: 50%; width: 0; z-index: 2;
+  display: flex; column-gap: var(--gap);
 }
 .locker__bay {
-  position: absolute; top: 3%; left: calc(var(--bay-w) / -2); width: var(--bay-w);
-  transition: opacity .35s ease;
-  will-change: transform;
+  position: absolute; top: 42px; left: calc(var(--bay-w) / -2); width: var(--bay-w);
+  will-change: transform, opacity;
+  transform-style: preserve-3d;
 }
-.locker__stage[data-dragging="true"] .locker__bay { transition: none; }
 .locker__dim {
-  position: absolute; inset: 0; z-index: 5; border-radius: var(--bay-r);
+  position: absolute; inset: 0; z-index: 5; border-radius: inherit;
   background: var(--dark-surface); opacity: 0; pointer-events: none;
+  transition: opacity .26s ease;
 }
 .locker__haze {
-  position: absolute; inset: 0; z-index: 6; border-radius: var(--bay-r);
+  position: absolute; inset: 0; z-index: 6; border-radius: inherit;
   background: var(--paper-2); opacity: 0; pointer-events: none;
+  transition: opacity .26s ease;
 }
 .locker__cubby {
-  aspect-ratio: .76; border-radius: 18px; position: relative; overflow: hidden;
+  aspect-ratio: .76; border-radius: var(--bay-r); position: relative; overflow: hidden;
   background: var(--surface);
   border: 1.5px solid var(--line);
   box-shadow: 0 14px 32px -16px rgba(var(--ink-deep-rgb), .18), 0 1px 0 rgba(var(--ink-deep-rgb), .04);
-  transition: border-color .25s, box-shadow .25s, background .25s;
+  transform: translate3d(0, 0, 0) scale(1);
+  transform-origin: center center;
+  will-change: transform;
+  transition: transform .46s cubic-bezier(.34, 1.56, .64, 1), box-shadow .32s ease, border-color .24s ease, background .24s ease;
 }
 .locker__bay[data-active="true"] .locker__cubby {
   background: var(--surface);
-  border: 2px solid var(--ink);
-  box-shadow: 0 26px 52px -20px rgba(var(--ink-rgb), .35), 0 0 0 4px rgba(var(--ink-rgb), .08);
+  border-color: var(--ink);
+  box-shadow: 0 24px 48px -20px rgba(var(--ink-rgb), .32), 0 0 0 1px var(--ink), 0 0 0 4px rgba(var(--ink-rgb), .08);
+}
+.locker__stage:not([data-dragging="true"]) .locker__bay.is-hovered,
+.locker__stage:not([data-dragging="true"]) .locker__bay:focus-within {
+  z-index: 300 !important;
+  opacity: 1 !important;
+}
+.locker__stage:not([data-dragging="true"]) .locker__bay.is-hovered .locker__cubby,
+.locker__stage:not([data-dragging="true"]) .locker__bay:focus-within .locker__cubby {
+  transform: translate3d(0, -14px, 0) scale(1.075);
+  border-color: var(--ink);
+  box-shadow:
+    0 28px 56px -18px rgba(var(--ink-deep-rgb), .36),
+    0 0 0 1px var(--ink),
+    0 0 0 3.5px rgba(var(--ink-rgb), .18),
+    0 0 26px -6px rgba(var(--ink-soft-rgb), .30);
+}
+html[data-theme-dark="1"] .locker__stage:not([data-dragging="true"]) .locker__bay.is-hovered .locker__cubby,
+html[data-theme-dark="1"] .locker__stage:not([data-dragging="true"]) .locker__bay:focus-within .locker__cubby {
+  box-shadow:
+    0 28px 56px -16px rgba(0, 0, 0, .58),
+    0 0 0 1px var(--ink),
+    0 0 0 3.5px rgba(var(--ink-rgb), .28),
+    0 0 28px -4px rgba(var(--ink-soft-rgb), .38),
+    inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+.locker__stage:not([data-dragging="true"]) .locker__bay.is-hovered .locker__dim,
+.locker__stage:not([data-dragging="true"]) .locker__bay.is-hovered .locker__haze,
+.locker__stage:not([data-dragging="true"]) .locker__bay:focus-within .locker__dim,
+.locker__stage:not([data-dragging="true"]) .locker__bay:focus-within .locker__haze {
+  opacity: 0 !important;
+}
+.locker__stage:not([data-dragging="true"]) .locker__bay.is-hovered .doc-card__badge,
+.locker__stage:not([data-dragging="true"]) .locker__bay:focus-within .doc-card__badge {
+  background: var(--ink); color: var(--btn-fg); border-color: var(--ink);
+}
+.locker__stage:not([data-dragging="true"]) .locker__bay.is-hovered .doc-card__preview svg,
+.locker__stage:not([data-dragging="true"]) .locker__bay:focus-within .doc-card__preview svg {
+  transform: scale(1.045);
+}
+@media (hover: hover) and (pointer: fine) {
+  .locker__stage:not([data-dragging="true"]) .locker__bay:hover {
+    z-index: 300 !important;
+    opacity: 1 !important;
+  }
+  .locker__stage:not([data-dragging="true"]) .locker__bay:hover .locker__cubby {
+    transform: translate3d(0, -14px, 0) scale(1.075);
+    border-color: var(--ink);
+    box-shadow:
+      0 28px 56px -18px rgba(var(--ink-deep-rgb), .36),
+      0 0 0 1px var(--ink),
+      0 0 0 3.5px rgba(var(--ink-rgb), .18),
+      0 0 26px -6px rgba(var(--ink-soft-rgb), .30);
+  }
+  html[data-theme-dark="1"] .locker__stage:not([data-dragging="true"]) .locker__bay:hover .locker__cubby {
+    box-shadow:
+      0 28px 56px -16px rgba(0, 0, 0, .58),
+      0 0 0 1px var(--ink),
+      0 0 0 3.5px rgba(var(--ink-rgb), .28),
+      0 0 28px -4px rgba(var(--ink-soft-rgb), .38),
+      inset 0 1px 0 rgba(255, 255, 255, .14);
+  }
+  .locker__stage:not([data-dragging="true"]) .locker__bay:hover .locker__dim,
+  .locker__stage:not([data-dragging="true"]) .locker__bay:hover .locker__haze {
+    opacity: 0 !important;
+  }
+  .locker__stage:not([data-dragging="true"]) .locker__bay:hover .doc-card__badge {
+    background: var(--ink); color: var(--btn-fg); border-color: var(--ink);
+  }
+  .locker__stage:not([data-dragging="true"]) .locker__bay:hover .doc-card__preview svg {
+    transform: scale(1.045);
+  }
 }
 .locker__lamp, .locker__vents, .locker__rail, .locker__hanger {
   display: none !important;
@@ -1107,45 +1188,54 @@ input[type="checkbox"]:checked::before { transform: scale(1); }
 /* Unified Academic Document Card inside the carousel (Non-Bento, matching Web Theme) */
 .locker__doc {
   position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3;
-  background: var(--surface); border-radius: 16px; border: 0;
+  background: var(--surface); border-radius: calc(var(--bay-r) - 2px); border: 0;
   box-shadow: none;
-  padding: 18px 16px 14px; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 15px 14px 12px; display: flex; flex-direction: column; justify-content: space-between;
   text-align: left; overflow: hidden;
-  background-image: repeating-linear-gradient(to bottom, transparent 0 23px, rgba(var(--ink-rgb), .06) 23px 24px);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 23px, rgba(var(--ink-rgb), .05) 23px 24px);
+  cursor: var(--cursor-hover) !important;
 }
 .locker__doc::before { display: none; }
 .doc-card__top {
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  font-size: 11px; font-weight: 700; padding-bottom: 8px; border-bottom: 1px dashed var(--line);
+  font-size: 11px; font-weight: 700; padding-bottom: 7px; border-bottom: 1px dashed var(--line);
 }
 .doc-card__badge {
   padding: 4px 9px; border-radius: 999px;
   background: var(--tint); color: var(--ink); border: 1px solid var(--tint-border);
   letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; font-size: 10px;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
 }
 .locker__bay[data-active="true"] .doc-card__badge {
   background: var(--ink); color: var(--btn-fg); border-color: var(--ink);
 }
 .doc-card__pages { color: var(--muted); font-weight: 600; white-space: nowrap; }
 .doc-card__title {
-  margin: 8px 0 6px; font: 750 15px/1.26 var(--serif); color: var(--heading);
+  margin: 7px 0 5px; font: 750 14.5px/1.25 var(--serif); color: var(--heading);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .doc-card__preview {
-  flex: 1; min-height: 92px; border-radius: 12px; border: 1px solid var(--line);
-  background: var(--paper); display: grid; place-items: center; padding: 8px; margin: 4px 0 8px;
-  overflow: hidden;
+  flex: 1; min-height: 108px; border-radius: 12px; border: 1px solid var(--sheet-card-border);
+  background-color: var(--sheet-bg);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 13px, var(--sheet-rule) 13px 14px);
+  display: grid; place-items: center; padding: 6px; margin: 4px 0 8px;
+  overflow: hidden; position: relative;
+  transition: border-color .25s ease, box-shadow .25s ease;
 }
 .locker__bay[data-active="true"] .doc-card__preview {
-  background: var(--surface-2); border-color: var(--tint-border);
+  box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), .12);
 }
-.doc-card__preview svg { width: 100%; height: 100%; max-height: 102px; }
+.doc-card__preview svg {
+  width: 100%; height: 100%; max-height: 156px; display: block;
+  transition: transform .42s cubic-bezier(.34, 1.56, .64, 1);
+  transform-origin: center center;
+}
 .doc-card__foot {
   display: flex; align-items: center; justify-content: space-between; gap: 4px;
-  padding-top: 8px; border-top: 1px dashed var(--line); font-size: 11px; color: var(--ink); font-weight: 700;
+  padding-top: 7px; border-top: 1px dashed var(--line); font-size: 11px; color: var(--ink); font-weight: 700;
 }
 .locker__nav {
-  position: absolute; top: 44%; z-index: 30; width: 48px; height: 48px; border-radius: 50%;
+  position: absolute; top: 48%; z-index: 30; width: 48px; height: 48px; border-radius: 50%;
   background: var(--surface); border: 1px solid rgba(var(--ink-rgb), .22);
   color: var(--heading); display: grid; place-items: center;
   box-shadow: 0 10px 24px -10px rgba(var(--ink-deep-rgb), .32);
@@ -1225,20 +1315,105 @@ body.doc-library-page #btn-scroll-to-lib { display: none !important; }
   display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
   padding: 22px 20px 18px; border-radius: var(--radius); background: var(--surface); border: 1.5px solid var(--line);
   box-shadow: 0 1px 0 rgba(var(--ink-deep-rgb), .04);
-  transition: transform .22s, box-shadow .22s, border-color .22s; position: relative; overflow: hidden;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), box-shadow .28s ease, border-color .22s ease;
+  position: relative; overflow: hidden;
   cursor: var(--cursor-hover) !important;
 }
 .doc-lib-card::before { display: none; }
-.doc-lib-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--ink); background: var(--surface); }
+.doc-lib-card:hover {
+  transform: translate3d(0, -6px, 0) scale(1.018);
+  box-shadow: 0 22px 44px -18px rgba(var(--ink-deep-rgb), .26), 0 0 0 2px rgba(var(--ink-rgb), .12);
+  border-color: var(--ink); background: var(--surface);
+}
+.doc-lib-card:hover .doc-lib-thumb svg {
+  transform: scale(1.045);
+}
 .doc-lib-card__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .doc-lib-card__preview-row {
-  display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center;
+  display: grid; grid-template-columns: 106px 1fr; gap: 13px; align-items: center; margin-top: 10px;
 }
 .doc-lib-thumb {
-  height: 76px; border-radius: 10px; border: 1px dashed var(--line-strong); background: var(--surface-2);
-  display: grid; place-items: center; padding: 4px; overflow: hidden;
+  height: 82px; border-radius: 12px; border: 1px solid var(--sheet-card-border);
+  background-color: var(--sheet-bg);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 11px, var(--sheet-rule) 11px 12px);
+  display: grid; place-items: center; padding: 4px; overflow: hidden; position: relative;
 }
-.doc-lib-thumb svg { width: 100%; height: 100%; }
+.doc-lib-thumb svg {
+  width: 100%; height: 100%; display: block;
+  transition: transform .42s cubic-bezier(.34, 1.56, .64, 1);
+  transform-origin: center center;
+}
+html[data-sheet-style="grid"] .doc-card__preview,
+html[data-sheet-style="grid"] .doc-lib-thumb {
+  background-image:
+    linear-gradient(to right, var(--sheet-rule-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sheet-rule-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--sheet-rule) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--sheet-rule) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px, 12px 12px, 12px 12px;
+  background-position: 0 0;
+}
+html[data-sheet-style="dot"] .doc-card__preview,
+html[data-sheet-style="dot"] .doc-lib-thumb {
+  background-image: radial-gradient(circle, var(--sheet-dot) 1.05px, transparent 1.15px);
+  background-size: 13px 13px;
+  background-position: 6px 6px;
+}
+html[data-sheet-style="blueprint"] .doc-card__preview,
+html[data-sheet-style="blueprint"] .doc-lib-thumb {
+  background-color: var(--dark-surface);
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, .14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, .14) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, .06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, .06) 1px, transparent 1px),
+    linear-gradient(155deg, var(--dark-surface), var(--dark-surface-2));
+  background-size: 48px 48px, 48px 48px, 12px 12px, 12px 12px, 100% 100%;
+  background-position: 0 0;
+  border-color: var(--dark-border);
+  --sheet-bg: var(--dark-surface);
+  --sheet-rule: rgba(255, 255, 255, .14);
+  --sheet-card: rgba(6, 16, 28, .72);
+  --sheet-card-border: rgba(255, 255, 255, .30);
+  --paper-2: rgba(255, 255, 255, .10);
+  --tint: rgba(147, 226, 255, .16);
+  --diag-primary: #93e2ff;
+  --diag-accent: #fda4af;
+  --diag-aux: #86efac;
+  --diag-ink: #f1f5f9;
+  --diag-title: var(--on-dark-accent);
+  --diag-muted: rgba(226, 232, 240, .72);
+  --tile-pill-bg: #071929;
+  --tile-pill-fg: #f0f9ff;
+  --tile-pill-stroke: #93e2ff;
+}
+html[data-sheet-style="chalkboard"] .doc-card__preview,
+html[data-sheet-style="chalkboard"] .doc-lib-thumb {
+  background-color: var(--dark-surface);
+  background-image:
+    radial-gradient(ellipse at 32% 24%, rgba(255, 255, 255, .09) 0%, transparent 58%),
+    radial-gradient(ellipse at 78% 76%, rgba(255, 255, 255, .05) 0%, transparent 50%),
+    radial-gradient(ellipse at 35% 25%, var(--dark-surface-2) 0%, var(--dark-surface) 90%);
+  background-size: 100% 100%;
+  background-position: 0 0;
+  border-color: var(--dark-border);
+  --sheet-bg: var(--dark-surface);
+  --sheet-rule: rgba(255, 255, 255, .10);
+  --sheet-card: rgba(10, 18, 16, .66);
+  --sheet-card-border: rgba(248, 250, 252, .34);
+  --paper-2: rgba(255, 255, 255, .10);
+  --tint: rgba(253, 230, 138, .14);
+  --diag-primary: #93c5fd;
+  --diag-accent: #fca5a5;
+  --diag-aux: #86efac;
+  --diag-ink: #f8fafc;
+  --diag-title: #fde68a;
+  --diag-muted: rgba(241, 245, 249, .74);
+  --tile-pill-bg: #0f241f;
+  --tile-pill-fg: #fefce8;
+  --tile-pill-stroke: #fde68a;
+}
 .doc-lib-card h4 { margin: 0 0 4px; font: 750 16.5px/1.25 var(--serif); color: var(--heading); }
 .doc-lib-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
 .doc-lib-card__foot {
@@ -2069,16 +2244,20 @@ html[data-theme-dark="1"] .admin-tab-badge {
   .doc-spotlight { padding: 24px 12px 18px; border-radius: 20px; }
   .doc-spotlight__title { font-size: clamp(20px, 5.8vw, 28px); }
   .doc-spotlight__sub { font-size: 13.5px; line-height: 1.45; padding: 0 4px; }
-  .locker { --gap: clamp(98px, 28vw, 126px); --bay-w: clamp(144px, 44vw, 172px); --bay-r: 12px; }
-  .locker__stage { height: 248px; min-height: 235px; }
-  .locker__doc { padding: 8px 8px 6px; }
+  .locker { --gap: clamp(104px, 29vw, 132px); --bay-w: clamp(148px, 44vw, 174px); --bay-r: 14px; }
+  .locker__stage { height: 294px; min-height: 280px; }
+  .locker__bay { top: 32px; }
+  .locker__doc { padding: 9px 9px 7px; }
   .doc-card__top, .doc-card__foot { font-size: 9px; }
   .doc-card__badge { padding: 2px 5px; }
   .doc-card__title { font-size: 11.5px; margin: 4px 0 2px; }
-  .doc-card__preview { min-height: 50px; margin: 2px 0; }
-  .locker__nav { width: 34px; height: 34px; top: 40%; }
+  .doc-card__preview { min-height: 68px; margin: 3px 0; padding: 4px; }
+  .doc-card__preview svg { max-height: 108px; }
+  .locker__nav { width: 34px; height: 34px; top: 46%; }
   .locker__nav--prev { left: 4px; }
   .locker__nav--next { right: 4px; }
+  .doc-lib-card__preview-row { grid-template-columns: 92px 1fr; gap: 10px; }
+  .doc-lib-thumb { height: 74px; }
   .doc-active-bar {
     flex-direction: column; align-items: stretch; padding: 14px; gap: 12px; border-radius: 14px;
   }
@@ -8925,61 +9104,252 @@ const DEFAULT_DOCS = [
   }
 ];
 
+function resolveDocSvgVariant(doc) {
+  const base = (doc && doc.svgType) ? String(doc.svgType) : "pdf_a4";
+  if (base !== "pdf_a4" && base !== "exam_sheet") return base;
+  const raw = `${doc?.title || ""} ${doc?.badge || ""} ${doc?.cat || ""} ${doc?.desc || ""}`;
+  const text = (typeof vnNorm === "function")
+    ? vnNorm(raw)
+    : String(raw).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+  const pickFrom = (list) => {
+    const seed = String(doc?.id || doc?.title || "0");
+    let h = 0;
+    for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+    return list[h % list.length];
+  };
+  let flavor = "";
+  if (/(oxyz|khong gian|thiet dien|toa do|hinh hop|mat cau|vecto trong khong gian)/.test(text)) flavor = "oxyz";
+  else if (/(tich phan|nguyen ham|dien tich hinh phang|the tich tron xoay)/.test(text)) flavor = "integral";
+  else if (/(hinh chop|lang tru|tu dien|dao ham)/.test(text)) flavor = "pyramid";
+  else if (/(duong tron|noi tiep|tu giac|vi-et|viet)/.test(text)) flavor = "circle";
+  else if (/(parabol|bac hai|he thuc luong|tich vo huong)/.test(text)) flavor = "parabola";
+  else if (/(thales|tam giac|hinh hoc phang|da thuc|ti le thuc)/.test(text)) flavor = "geom";
+  else if (/(ham so|cuc tri|bang bien thien|tiem can|bac 3)/.test(text)) flavor = "cubic";
+  else if (/(thi vao 10|vao[\s_-]*10|lop[\s_-]*9|toan[\s_-]*9|khoi[\s_-]*9)/.test(text)) flavor = pickFrom(["circle", "parabola", "geom"]);
+  else if (/(lop[\s_-]*10|toan[\s_-]*10|khoi[\s_-]*10)/.test(text)) flavor = pickFrom(["parabola", "circle", "geom"]);
+  else if (/(lop[\s_-]*11|toan[\s_-]*11|khoi[\s_-]*11)/.test(text)) flavor = pickFrom(["pyramid", "cubic", "parabola"]);
+  else if (/(lop[\s_-]*6|lop[\s_-]*7|lop[\s_-]*8|toan[\s_-]*6|toan[\s_-]*7|toan[\s_-]*8|thcs)/.test(text)) flavor = pickFrom(["geom", "circle", "parabola"]);
+  else if (/(lop[\s_-]*12|toan[\s_-]*12|khoi[\s_-]*12|thpt[\s_-]*qg|thpt[\s_-]*quoc[\s_-]*gia|tot[\s_-]*nghiep[\s_-]*thpt)/.test(text)) flavor = pickFrom(["cubic", "oxyz", "integral"]);
+  else flavor = pickFrom(["cubic", "oxyz", "integral", "circle", "pyramid", "parabola", "geom"]);
+  return `${base}:${flavor}`;
+}
+
 function getDocMiniSvg(type) {
-  const accent = "var(--ink)";
-  if (type === "exam_sheet") {
-    return `<svg viewBox="0 0 140 90" fill="none">
-      <rect x="40" y="7" width="60" height="76" rx="4" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.6"/>
-      <path d="M48 20H72M48 29H92M48 37H84" stroke="var(--muted)" stroke-width="1.7" stroke-linecap="round"/>
-      <circle cx="85" cy="20" r="8" fill="rgba(var(--brand-accent-rgb),0.14)" stroke="var(--brand-accent)" stroke-width="1.4"/>
-      <text x="85" y="23.5" text-anchor="middle" font-size="8.5" font-weight="800" fill="var(--brand-accent)">10đ</text>
-      <circle cx="52" cy="50" r="3.5" fill="${accent}"/><circle cx="64" cy="50" r="3.5" stroke="var(--line-strong)" stroke-width="1.3"/><circle cx="76" cy="50" r="3.5" stroke="var(--line-strong)" stroke-width="1.3"/><circle cx="88" cy="50" r="3.5" stroke="var(--line-strong)" stroke-width="1.3"/>
-      <circle cx="52" cy="61" r="3.5" stroke="var(--line-strong)" stroke-width="1.3"/><circle cx="64" cy="61" r="3.5" fill="var(--ink-soft)"/><circle cx="76" cy="61" r="3.5" stroke="var(--line-strong)" stroke-width="1.3"/><circle cx="88" cy="61" r="3.5" stroke="var(--line-strong)" stroke-width="1.3"/>
-      <rect x="46" y="69" width="48" height="10" rx="2.5" fill="${accent}"/>
-      <text x="70" y="76.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="var(--btn-fg, #ffffff)">ĐỀ THI A4</text>
+  const parts = String(type || "pdf_a4").split(":");
+  const baseType = parts[0] || "pdf_a4";
+  const flavor = parts[1] || "cubic";
+
+  const renderInsetDiagram = (kind) => {
+    if (kind === "oxyz") {
+      return `
+        <g transform="translate(82,35)">
+          <rect x="0" y="0" width="67" height="51" rx="5.5" fill="var(--sheet-bg)" stroke="var(--sheet-card-border)" stroke-width="1.1"/>
+          <polygon points="18,36 42,43 50,12" fill="var(--diag-accent)" fill-opacity="0.18"/>
+          <path d="M18 12V36M18 36L8 44M18 36H50" stroke="var(--diag-muted)" stroke-width="1.1" stroke-dasharray="2.5 2.5"/>
+          <path d="M18 12L8 20H42L50 12Z M8 20V44H42V20 M42 44L50 36V12" stroke="var(--diag-primary)" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M42 44L50 12" stroke="var(--diag-accent)" stroke-width="1.6"/>
+          <path d="M18 36L42 44M18 36L50 12" stroke="var(--diag-accent)" stroke-width="1.2" stroke-dasharray="2.5 2.5"/>
+          <path d="M56 41V13M56 41H64M56 41L51 47" stroke="var(--diag-aux)" stroke-width="1.15" stroke-linecap="round"/>
+          <circle cx="50" cy="12" r="2.2" fill="var(--diag-accent)"/>
+        </g>`;
+    }
+    if (kind === "integral") {
+      return `
+        <g transform="translate(82,35)">
+          <rect x="0" y="0" width="67" height="51" rx="5.5" fill="var(--sheet-bg)" stroke="var(--sheet-card-border)" stroke-width="1.1"/>
+          <path d="M7 40H61M14 45V8" stroke="var(--diag-ink)" stroke-opacity="0.6" stroke-width="1.15" stroke-linecap="round"/>
+          <path d="M21 40V22C30 12 43 32 53 16V40Z" fill="var(--diag-primary)" fill-opacity="0.22"/>
+          <path d="M16 26C28 9 43 34 57 12" stroke="var(--diag-primary)" stroke-width="1.9" stroke-linecap="round"/>
+          <path d="M21 22V40M53 16V40" stroke="var(--diag-accent)" stroke-width="1.2" stroke-dasharray="2.2 2.2"/>
+          <circle cx="21" cy="22" r="2" fill="var(--diag-accent)"/>
+          <circle cx="53" cy="16" r="2" fill="var(--diag-accent)"/>
+          <text x="37" y="36" text-anchor="middle" font-size="8.5" font-weight="800" fill="var(--diag-title)">∫ f(x)</text>
+        </g>`;
+    }
+    if (kind === "circle") {
+      return `
+        <g transform="translate(82,35)">
+          <rect x="0" y="0" width="67" height="51" rx="5.5" fill="var(--sheet-bg)" stroke="var(--sheet-card-border)" stroke-width="1.1"/>
+          <circle cx="33" cy="25.5" r="18.5" stroke="var(--diag-primary)" stroke-width="1.75"/>
+          <polygon points="33,7 16.5,35.5 50,34" fill="var(--diag-aux)" fill-opacity="0.16" stroke="var(--diag-aux)" stroke-width="1.45" stroke-linejoin="round"/>
+          <path d="M33 7V25.5L16.5 35.5M33 25.5L50 34" stroke="var(--diag-accent)" stroke-width="1.15" stroke-dasharray="2.4 2.4"/>
+          <path d="M11 7H55" stroke="var(--diag-muted)" stroke-width="1.1" stroke-dasharray="3 2.5"/>
+          <circle cx="33" cy="25.5" r="2.2" fill="var(--diag-accent)"/>
+          <circle cx="33" cy="7" r="2" fill="var(--diag-primary)"/>
+        </g>`;
+    }
+    if (kind === "pyramid") {
+      return `
+        <g transform="translate(82,35)">
+          <rect x="0" y="0" width="67" height="51" rx="5.5" fill="var(--sheet-bg)" stroke="var(--sheet-card-border)" stroke-width="1.1"/>
+          <polygon points="34,7 12,42 46,42 58,30" fill="var(--diag-primary)" fill-opacity="0.13" stroke="var(--diag-primary)" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M34 7L46 42" stroke="var(--diag-primary)" stroke-width="1.6"/>
+          <path d="M34 7V36M12 42L26 30H58M34 7L26 30" stroke="var(--diag-aux)" stroke-width="1.2" stroke-dasharray="2.5 2.5"/>
+          <path d="M34 32.5H37.5V36" stroke="var(--diag-accent)" stroke-width="1.15"/>
+          <circle cx="34" cy="7" r="2.3" fill="var(--diag-accent)"/>
+          <circle cx="34" cy="36" r="1.9" fill="var(--diag-aux)"/>
+        </g>`;
+    }
+    if (kind === "parabola") {
+      return `
+        <g transform="translate(82,35)">
+          <rect x="0" y="0" width="67" height="51" rx="5.5" fill="var(--sheet-bg)" stroke="var(--sheet-card-border)" stroke-width="1.1"/>
+          <path d="M7 25H61M34 45V7" stroke="var(--diag-ink)" stroke-opacity="0.58" stroke-width="1.15" stroke-linecap="round"/>
+          <path d="M13 10Q34 65 55 10" stroke="var(--diag-primary)" stroke-width="2" stroke-linecap="round"/>
+          <path d="M16 17L52 29" stroke="var(--diag-accent)" stroke-width="1.35" stroke-linecap="round"/>
+          <path d="M34 10V42" stroke="var(--diag-aux)" stroke-width="1.1" stroke-dasharray="2.3 2.3"/>
+          <circle cx="34" cy="37.5" r="2.3" fill="var(--diag-accent)"/>
+        </g>`;
+    }
+    if (kind === "geom") {
+      return `
+        <g transform="translate(82,35)">
+          <rect x="0" y="0" width="67" height="51" rx="5.5" fill="var(--sheet-bg)" stroke="var(--sheet-card-border)" stroke-width="1.1"/>
+          <polygon points="32,8 10,42 57,42" fill="var(--diag-primary)" fill-opacity="0.12" stroke="var(--diag-primary)" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M21 25H44.5" stroke="var(--diag-accent)" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M32 8V42" stroke="var(--diag-aux)" stroke-width="1.2" stroke-dasharray="2.4 2.4"/>
+          <path d="M32 38H36V42" stroke="var(--diag-aux)" stroke-width="1.1"/>
+          <circle cx="32" cy="8" r="2" fill="var(--diag-primary)"/>
+          <circle cx="21" cy="25" r="2" fill="var(--diag-accent)"/>
+          <circle cx="44.5" cy="25" r="2" fill="var(--diag-accent)"/>
+        </g>`;
+    }
+    return `
+      <g transform="translate(82,35)">
+        <rect x="0" y="0" width="67" height="51" rx="5.5" fill="var(--sheet-bg)" stroke="var(--sheet-card-border)" stroke-width="1.1"/>
+        <path d="M7 26H61M34 45V7" stroke="var(--diag-ink)" stroke-opacity="0.58" stroke-width="1.15" stroke-linecap="round"/>
+        <path d="M10 41C19 9 27 10 34 26C41 42 49 43 58 10" stroke="var(--diag-primary)" stroke-width="2" stroke-linecap="round"/>
+        <path d="M22 15V26M46 37V26" stroke="var(--diag-aux)" stroke-width="1.15" stroke-dasharray="2.2 2.2"/>
+        <circle cx="22" cy="15" r="2.3" fill="var(--diag-accent)"/>
+        <circle cx="46" cy="37" r="2.3" fill="var(--diag-aux)"/>
+      </g>`;
+  };
+
+  if (baseType === "exam_sheet") {
+    return `<svg viewBox="0 0 180 120" fill="none">
+      <rect x="20" y="9" width="144" height="104" rx="7" fill="var(--paper-2)" stroke="var(--sheet-card-border)" stroke-width="1.2" opacity="0.88"/>
+      <path d="M13 11C13 7.7 15.7 5 19 5H140L158 23V107C158 110.3 155.3 113 152 113H19C15.7 113 13 110.3 13 107V11Z" fill="var(--sheet-card)" stroke="var(--sheet-card-border)" stroke-width="1.6"/>
+      <path d="M140 5V18C140 20.8 142.2 23 145 23H158Z" fill="var(--tint)" stroke="var(--sheet-card-border)" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M21 15H94M21 21.5H76" stroke="var(--diag-title)" stroke-width="1.9" stroke-linecap="round" opacity="0.88"/>
+      <circle cx="122" cy="17.5" r="9.5" fill="var(--diag-accent)" fill-opacity="0.14" stroke="var(--diag-accent)" stroke-width="1.35"/>
+      <text x="122" y="20.8" text-anchor="middle" font-size="8.2" font-weight="800" fill="var(--diag-accent)">10đ</text>
+      <line x1="21" y1="30" x2="150" y2="30" stroke="var(--sheet-rule)" stroke-width="1.1"/>
+      <path d="M21 38H74M21 45H66M21 52H72" stroke="var(--diag-muted)" stroke-width="1.65" stroke-linecap="round" opacity="0.78"/>
+      <circle cx="25" cy="63" r="3.4" fill="var(--diag-primary)"/><circle cx="38" cy="63" r="3.4" stroke="var(--diag-muted)" stroke-width="1.25"/><circle cx="51" cy="63" r="3.4" stroke="var(--diag-muted)" stroke-width="1.25"/><circle cx="64" cy="63" r="3.4" stroke="var(--diag-muted)" stroke-width="1.25"/>
+      <circle cx="25" cy="75" r="3.4" stroke="var(--diag-muted)" stroke-width="1.25"/><circle cx="38" cy="75" r="3.4" fill="var(--diag-accent)"/><circle cx="51" cy="75" r="3.4" stroke="var(--diag-muted)" stroke-width="1.25"/><circle cx="64" cy="75" r="3.4" stroke="var(--diag-muted)" stroke-width="1.25"/>
+      ${renderInsetDiagram(flavor)}
+      <rect x="21" y="91" width="78" height="16" rx="4.5" fill="var(--tile-pill-bg)" stroke="var(--tile-pill-stroke)" stroke-width="1.1"/>
+      <text x="60" y="102" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="8.3" font-weight="800" letter-spacing="0.45" fill="var(--tile-pill-fg)">ĐỀ THI A4</text>
+      <path d="M107 96.5H148M116 102H148" stroke="var(--diag-muted)" stroke-width="1.4" stroke-linecap="round" opacity="0.55"/>
     </svg>`;
   }
-  if (type === "book_doc") {
-    return `<svg viewBox="0 0 140 90" fill="none">
-      <rect x="42" y="8" width="58" height="74" rx="5" fill="var(--surface)" stroke="${accent}" stroke-width="1.8"/>
-      <path d="M51 8V82" stroke="${accent}" stroke-width="1.6"/>
-      <path d="M38 20H45M38 36H45M38 52H45M38 68H45" stroke="${accent}" stroke-width="2.2" stroke-linecap="round"/>
-      <rect x="58" y="18" width="34" height="18" rx="3" fill="var(--tint)" stroke="${accent}" stroke-width="1.2"/>
-      <text x="75" y="30.5" text-anchor="middle" font-size="11" font-weight="800" fill="${accent}">π · ∑</text>
-      <path d="M58 46H92M58 55H88M58 64H82" stroke="var(--muted)" stroke-width="1.7" stroke-linecap="round"/>
+
+  if (baseType === "book_doc") {
+    return `<svg viewBox="0 0 180 120" fill="none">
+      <rect x="26" y="10" width="132" height="102" rx="8" fill="var(--paper-2)" stroke="var(--sheet-card-border)" stroke-width="1.2" opacity="0.85"/>
+      <rect x="20" y="7" width="134" height="104" rx="8" fill="var(--sheet-card)" stroke="var(--diag-primary)" stroke-width="1.8"/>
+      <path d="M36 7V111" stroke="var(--diag-primary)" stroke-width="1.5"/>
+      <path d="M13 24H25M13 44H25M13 64H25M13 84H25M13 98H25" stroke="var(--diag-primary)" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="46" y="17" width="96" height="24" rx="5" fill="var(--diag-primary)" fill-opacity="0.13" stroke="var(--diag-primary)" stroke-width="1.2"/>
+      <text x="94" y="33" text-anchor="middle" font-size="13" font-weight="800" fill="var(--diag-primary)">π · ∑ · ∫</text>
+      <path d="M46 53H94M46 62H88M46 71H92M46 80H80" stroke="var(--diag-muted)" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+      <rect x="102" y="49" width="40" height="36" rx="5" fill="var(--sheet-bg)" stroke="var(--sheet-card-border)" stroke-width="1.1"/>
+      <path d="M107 74C114 55 123 56 128 67C133 77 137 64 139 55" stroke="var(--diag-accent)" stroke-width="1.8" stroke-linecap="round"/>
+      <rect x="46" y="91" width="96" height="13" rx="4" fill="var(--tile-pill-bg)" stroke="var(--tile-pill-stroke)" stroke-width="1"/>
+      <text x="94" y="100.3" text-anchor="middle" font-size="7.8" font-weight="800" letter-spacing="0.4" fill="var(--tile-pill-fg)">CHUYÊN ĐỀ TOÁN</text>
     </svg>`;
   }
-  if (type === "custom_cubic") {
-    return `<svg viewBox="0 0 140 90" fill="none"><path d="M16 46H124M68 80V12" stroke="var(--text)" stroke-width="1.5"/><path d="M24 72C36 20 48 20 68 46C88 72 100 72 112 20" stroke="${accent}" stroke-width="2.3"/><circle cx="45" cy="28" r="3.2" fill="var(--brand-accent)"/><circle cx="91" cy="64" r="3.2" fill="var(--ink-soft)"/></svg>`;
+
+  if (baseType === "custom_cubic") {
+    return `<svg viewBox="0 0 180 120" fill="none">
+      <rect x="10" y="7" width="160" height="106" rx="8" fill="var(--sheet-card)" stroke="var(--sheet-card-border)" stroke-width="1.5"/>
+      <path d="M18 30H162M18 60H162M18 90H162" stroke="var(--sheet-rule)" stroke-width="1"/>
+      <path d="M22 62H158M90 102V18" stroke="var(--diag-ink)" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M32 95C49 24 66 25 90 62C114 99 131 98 148 24" stroke="var(--diag-primary)" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M60 36V62M120 88V62" stroke="var(--diag-aux)" stroke-width="1.35" stroke-dasharray="3 3"/>
+      <circle cx="60" cy="36" r="3.8" fill="var(--diag-accent)"/>
+      <circle cx="120" cy="88" r="3.8" fill="var(--diag-aux)"/>
+      <text x="24" y="23" font-size="9.5" font-weight="800" fill="var(--diag-title)">y = ax³ + bx² + cx + d</text>
+    </svg>`;
   }
-  if (type === "custom_oxyz") {
-    return `<svg viewBox="0 0 140 90" fill="none"><polygon points="34,54 68,68 82,18" fill="rgba(var(--brand-accent-rgb),0.14)"/><path d="M34 18V54M34 54L20 68M34 54H82" stroke="var(--muted)" stroke-width="1.3" stroke-dasharray="3 3"/><path d="M34 18L20 32H68L82 18Z M20 32V68H68V32 M68 68L82 54V18" stroke="${accent}" stroke-width="1.7"/><path d="M68 68L82 18" stroke="var(--brand-accent)" stroke-width="2"/><path d="M34 54L68 68M34 54L82 18" stroke="var(--brand-accent)" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M106 62V20M106 62H134M106 62L90 78" stroke="var(--text)" stroke-width="1.5"/><circle cx="122" cy="36" r="3.5" fill="var(--brand-accent)"/></svg>`;
+
+  if (baseType === "custom_oxyz") {
+    return `<svg viewBox="0 0 180 120" fill="none">
+      <rect x="10" y="7" width="160" height="106" rx="8" fill="var(--sheet-card)" stroke="var(--sheet-card-border)" stroke-width="1.5"/>
+      <polygon points="46,72 88,88 106,24" fill="var(--diag-accent)" fill-opacity="0.18"/>
+      <path d="M46 24V72M46 72L28 88M46 72H106" stroke="var(--diag-muted)" stroke-width="1.4" stroke-dasharray="3.5 3.5"/>
+      <path d="M46 24L28 40H88L106 24Z M28 40V88H88V40 M88 88L106 72V24" stroke="var(--diag-primary)" stroke-width="1.9" stroke-linejoin="round"/>
+      <path d="M88 88L106 24" stroke="var(--diag-accent)" stroke-width="2.2"/>
+      <path d="M46 72L88 88M46 72L106 24" stroke="var(--diag-accent)" stroke-width="1.6" stroke-dasharray="3.5 3.5"/>
+      <path d="M134 80V26M134 80H162M134 80L116 98" stroke="var(--diag-aux)" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="150" cy="44" r="3.8" fill="var(--diag-accent)"/>
+      <text x="148" y="24" font-size="9.5" font-weight="800" fill="var(--diag-title)">Oxyz</text>
+    </svg>`;
   }
-  if (type === "custom_circle") {
-    return `<svg viewBox="0 0 140 90" fill="none"><circle cx="70" cy="45" r="32" stroke="${accent}" stroke-width="2"/><polygon points="70,13 42,64 98,62" stroke="var(--ink-soft)" stroke-width="1.8" fill="rgba(var(--ink-soft-rgb),0.12)"/><path d="M70 13L70 45L42 64M70 45L98 62" stroke="var(--brand-accent)" stroke-width="1.3" stroke-dasharray="3 3"/><circle cx="70" cy="45" r="3" fill="var(--brand-accent)"/></svg>`;
+
+  if (baseType === "custom_circle") {
+    return `<svg viewBox="0 0 180 120" fill="none">
+      <rect x="10" y="7" width="160" height="106" rx="8" fill="var(--sheet-card)" stroke="var(--sheet-card-border)" stroke-width="1.5"/>
+      <circle cx="90" cy="61" r="41" stroke="var(--diag-primary)" stroke-width="2.2"/>
+      <polygon points="90,20 53,86 127,83" fill="var(--diag-aux)" fill-opacity="0.15" stroke="var(--diag-aux)" stroke-width="1.9" stroke-linejoin="round"/>
+      <path d="M90 20V61L53 86M90 61L127 83" stroke="var(--diag-accent)" stroke-width="1.5" stroke-dasharray="3.5 3.5"/>
+      <path d="M36 20H144" stroke="var(--diag-muted)" stroke-width="1.3" stroke-dasharray="4 3"/>
+      <circle cx="90" cy="61" r="3.6" fill="var(--diag-accent)"/>
+      <text x="97" y="65" font-size="10" font-weight="800" fill="var(--diag-title)">O</text>
+    </svg>`;
   }
-  if (type === "custom_pyramid") {
-    return `<svg viewBox="0 0 140 90" fill="none"><polygon points="68,12 30,74 88,74 112,54" stroke="${accent}" stroke-width="1.8" fill="rgba(var(--ink-rgb),0.10)"/><path d="M68 12L88 74" stroke="${accent}" stroke-width="1.8"/><path d="M68 12V64M30 74L54 54H112M68 12L54 54" stroke="var(--muted)" stroke-width="1.3" stroke-dasharray="3 3"/><circle cx="68" cy="12" r="3" fill="var(--brand-accent)"/></svg>`;
+
+  if (baseType === "custom_pyramid") {
+    return `<svg viewBox="0 0 180 120" fill="none">
+      <rect x="10" y="7" width="160" height="106" rx="8" fill="var(--sheet-card)" stroke="var(--sheet-card-border)" stroke-width="1.5"/>
+      <polygon points="88,16 38,96 114,96 146,70" fill="var(--diag-primary)" fill-opacity="0.13" stroke="var(--diag-primary)" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M88 16L114 96" stroke="var(--diag-primary)" stroke-width="2"/>
+      <path d="M88 16V83M38 96L70 70H146M88 16L70 70" stroke="var(--diag-aux)" stroke-width="1.5" stroke-dasharray="3.5 3.5"/>
+      <path d="M88 76H95V83" stroke="var(--diag-accent)" stroke-width="1.4"/>
+      <circle cx="88" cy="16" r="3.6" fill="var(--diag-accent)"/>
+      <text x="95" y="21" font-size="10.5" font-weight="800" fill="var(--diag-title)">S</text>
+    </svg>`;
   }
-  if (type === "custom_integral") {
-    return `<svg viewBox="0 0 140 90" fill="none"><path d="M16 68H126M28 78V14" stroke="var(--text)" stroke-width="1.5"/><path d="M40 68V34C56 18 82 52 104 26V68Z" fill="rgba(var(--ink-soft-rgb),0.18)"/><path d="M32 42C52 14 82 54 112 20" stroke="${accent}" stroke-width="2.2"/><text x="58" y="56" font-size="13" font-weight="bold" fill="${accent}">∫ f(x)dx</text></svg>`;
+
+  if (baseType === "custom_integral") {
+    return `<svg viewBox="0 0 180 120" fill="none">
+      <rect x="10" y="7" width="160" height="106" rx="8" fill="var(--sheet-card)" stroke="var(--sheet-card-border)" stroke-width="1.5"/>
+      <path d="M22 90H158M36 102V18" stroke="var(--diag-ink)" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M52 90V46C74 24 106 68 134 34V90Z" fill="var(--diag-primary)" fill-opacity="0.22"/>
+      <path d="M42 56C68 18 106 72 144 26" stroke="var(--diag-primary)" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M52 46V90M134 34V90" stroke="var(--diag-accent)" stroke-width="1.5" stroke-dasharray="3.5 3.5"/>
+      <text x="74" y="76" font-size="14" font-weight="800" fill="var(--diag-title)">∫ f(x)dx</text>
+    </svg>`;
   }
-  if (type === "custom_parabola") {
-    return `<svg viewBox="0 0 140 90" fill="none"><path d="M16 44H124M68 82V12" stroke="var(--text)" stroke-width="1.5"/><path d="M36 16Q68 118 100 16" stroke="${accent}" stroke-width="2.3"/><circle cx="68" cy="67" r="3.5" fill="var(--brand-accent)"/></svg>`;
+
+  if (baseType === "custom_parabola") {
+    return `<svg viewBox="0 0 180 120" fill="none">
+      <rect x="10" y="7" width="160" height="106" rx="8" fill="var(--sheet-card)" stroke="var(--sheet-card-border)" stroke-width="1.5"/>
+      <path d="M22 58H158M90 104V16" stroke="var(--diag-ink)" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M46 20Q90 152 134 20" stroke="var(--diag-primary)" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M90 18V96" stroke="var(--diag-aux)" stroke-width="1.35" stroke-dasharray="3.5 3.5"/>
+      <circle cx="90" cy="86" r="4" fill="var(--diag-accent)"/>
+      <text x="98" y="91" font-size="10.5" font-weight="800" fill="var(--diag-title)">I</text>
+    </svg>`;
   }
-  // Mặc định ("pdf_a4"): Biểu tượng File - Trang A4 - PDF chuyên nghiệp đồng bộ bảng màu
-  return `<svg viewBox="0 0 140 90" fill="none">
-    <!-- Tờ giấy A4 xếp lớp phía sau -->
-    <rect x="46" y="6" width="54" height="72" rx="4" fill="var(--paper-2)" stroke="var(--tint-border)" stroke-width="1.4"/>
-    <!-- Tờ giấy A4 chính phía trước có gấp góc trên phải -->
-    <path d="M39 11C39 8.8 40.8 7 43 7H79L95 23V79C95 81.2 93.2 83 91 83H43C40.8 83 39 81.2 39 79V11Z" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.7"/>
-    <path d="M79 7V19C79 21.2 80.8 23 83 23H95" fill="var(--tint)" stroke="var(--line-strong)" stroke-width="1.6" stroke-linejoin="round"/>
-    <!-- Dòng kẻ nội dung trang A4 -->
-    <text x="47" y="22" font-size="9.5" font-weight="800" fill="${accent}">A4</text>
-    <path d="M47 30H86M47 38H86M47 46H78M47 54H70" stroke="var(--muted)" stroke-width="1.8" stroke-linecap="round"/>
-    <!-- Nhãn băng rôn PDF nổi bật -->
-    <rect x="33" y="59" width="68" height="18" rx="4.5" fill="${accent}"/>
-    <text x="67" y="71.5" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="10.5" font-weight="800" letter-spacing="0.6" fill="var(--btn-fg, #ffffff)">FILE · PDF</text>
+
+  // Mặc định ("pdf_a4"): Biểu tượng File - Trang A4 - PDF chuẩn học thuật đồng bộ 100% bảng màu & kiểu giấy
+  return `<svg viewBox="0 0 180 120" fill="none">
+    <rect x="20" y="9" width="144" height="104" rx="7" fill="var(--paper-2)" stroke="var(--sheet-card-border)" stroke-width="1.2" opacity="0.88"/>
+    <path d="M13 11C13 7.7 15.7 5 19 5H140L158 23V107C158 110.3 155.3 113 152 113H19C15.7 113 13 110.3 13 107V11Z" fill="var(--sheet-card)" stroke="var(--sheet-card-border)" stroke-width="1.6"/>
+    <path d="M140 5V18C140 20.8 142.2 23 145 23H158Z" fill="var(--tint)" stroke="var(--sheet-card-border)" stroke-width="1.3" stroke-linejoin="round"/>
+    <rect x="21" y="12" width="26" height="14" rx="4" fill="var(--diag-primary)" fill-opacity="0.14" stroke="var(--diag-primary)" stroke-width="1"/>
+    <text x="34" y="22.2" text-anchor="middle" font-size="8.8" font-weight="800" fill="var(--diag-primary)">A4</text>
+    <path d="M53 16H108M53 22H90" stroke="var(--diag-title)" stroke-width="1.8" stroke-linecap="round" opacity="0.86"/>
+    <line x1="21" y1="30" x2="150" y2="30" stroke="var(--sheet-rule)" stroke-width="1.1"/>
+    <rect x="21" y="36" width="26" height="5" rx="2.5" fill="var(--diag-primary)" opacity="0.78"/>
+    <path d="M21 47H75M21 54H68M21 61H75M21 68H61M21 75H69" stroke="var(--diag-muted)" stroke-width="1.65" stroke-linecap="round" opacity="0.74"/>
+    <circle cx="23.5" cy="82.5" r="2.2" fill="var(--diag-accent)"/>
+    <path d="M29 82.5H66" stroke="var(--diag-ink)" stroke-width="1.5" stroke-linecap="round" opacity="0.62"/>
+    ${renderInsetDiagram(flavor)}
+    <rect x="21" y="91" width="76" height="16" rx="4.5" fill="var(--tile-pill-bg)" stroke="var(--tile-pill-stroke)" stroke-width="1.1"/>
+    <text x="59" y="102.2" text-anchor="middle" font-family="'Be Vietnam Pro', sans-serif" font-size="8.6" font-weight="800" letter-spacing="0.55" fill="var(--tile-pill-fg)">FILE · PDF</text>
+    <path d="M105 96.5H148M115 102H148" stroke="var(--diag-muted)" stroke-width="1.4" stroke-linecap="round" opacity="0.55"/>
   </svg>`;
 }
 
@@ -9947,10 +10317,43 @@ function handleDocOpenRequest(doc) {
   openProtectedPdfViewer(doc);
 }
 
+let cachedLockerDocs = [];
+let lockerBayCache = [];
+let cachedGapPx = 180;
+let hoveredBayEl = null;
+let focusedBayEl = null;
+let conveyorPos = activeDocIndex;
+let currentSpeed = 0;
+let lastRenderedActiveIdx = -1;
+let conveyorPauseUntil = 0;
+let manualTargetPos = null;
+let isLockerVisible = true;
+const reducedMotionMq = (typeof window !== "undefined" && window.matchMedia)
+  ? window.matchMedia("(prefers-reduced-motion: reduce)")
+  : null;
+
+function measureLockerGapPx() {
+  const rowEl = document.getElementById("doc-locker-row");
+  if (!rowEl || typeof getComputedStyle !== "function") return;
+  const cg = parseFloat(getComputedStyle(rowEl).columnGap);
+  if (Number.isFinite(cg) && cg > 40) cachedGapPx = cg;
+}
+
+function resetLockerHoverFocusState() {
+  if (hoveredBayEl) {
+    hoveredBayEl.classList.remove("is-hovered");
+    hoveredBayEl = null;
+  }
+  focusedBayEl = null;
+  const stage = document.getElementById("doc-locker-stage");
+  if (stage) delete stage.dataset.paused;
+}
+
 function buildLockerBays() {
   const rowEl = document.getElementById("doc-locker-row");
   const dotsEl = document.getElementById("doc-pager-dots");
   const libShellEl = document.getElementById("kho-tai-lieu");
+  resetLockerHoverFocusState();
   if (IS_DOC_LIBRARY_PAGE) {
     document.body.classList.add("doc-library-page");
     if (libShellEl) libShellEl.hidden = false;
@@ -9963,21 +10366,22 @@ function buildLockerBays() {
   }
 
   const lockerDocs = getLockerDocs();
+  cachedLockerDocs = lockerDocs;
 
   rowEl.innerHTML = lockerDocs.map((doc, idx) => {
     const canDl = canPublicDownloadDoc(doc);
     return `
     <div class="locker__bay" data-doc-idx="${idx}" style="--doc-accent:var(--ink)">
-      <span class="locker__dim" aria-hidden="true"></span>
-      <span class="locker__haze" aria-hidden="true"></span>
       <div class="locker__cubby">
-        <button type="button" class="locker__doc" data-doc-card="${idx}" aria-label="${doc.title}" data-cursor-label="Xem tài liệu">
+        <span class="locker__dim" aria-hidden="true"></span>
+        <span class="locker__haze" aria-hidden="true"></span>
+        <button type="button" class="locker__doc" data-doc-card="${idx}" aria-label="${escapeHtmlAttr(doc.title)}" data-cursor-label="Xem tài liệu">
           <div class="doc-card__top">
             <span class="doc-card__badge">${doc.badge || "TÀI LIỆU"}</span>
             <span class="doc-card__pages">${doc.pages || 4} tr</span>
           </div>
           <div class="doc-card__title">${doc.title}</div>
-          <div class="doc-card__preview">${getDocMiniSvg(doc.svgType || "pdf_a4")}</div>
+          <div class="doc-card__preview">${getDocMiniSvg(resolveDocSvgVariant(doc))}</div>
           <div class="doc-card__foot">
             <span>${doc.cat}</span>
             <span style="display:inline-flex;align-items:center;gap:3px">${canDl ? `${ico("download")}<span>Cho tải</span>` : `${ico("lock")}<span>Chỉ xem</span>`}</span>
@@ -9988,8 +10392,24 @@ function buildLockerBays() {
   `;
   }).join("");
 
+  lockerBayCache = Array.from(rowEl.querySelectorAll(".locker__bay")).map((bay) => ({
+    bay,
+    cubby: bay.querySelector(".locker__cubby"),
+    dimEl: bay.querySelector(".locker__dim"),
+    hazeEl: bay.querySelector(".locker__haze"),
+    idx: Number(bay.dataset.docIdx),
+    lastActive: null,
+    lastVisible: null,
+    lastZ: null
+  }));
+
+  measureLockerGapPx();
+  if (lockerDocs.length) {
+    conveyorPos = ((conveyorPos % lockerDocs.length) + lockerDocs.length) % lockerDocs.length;
+  }
+
   dotsEl.innerHTML = lockerDocs.map((doc, idx) => `
-    <button type="button" role="tab" class="doc-spotlight__dot" data-doc-dot="${idx}" aria-selected="${idx === activeDocIndex}" aria-label="${doc.title}" title="${doc.title}"></button>
+    <button type="button" role="tab" class="doc-spotlight__dot" data-doc-dot="${idx}" aria-selected="${idx === activeDocIndex}" aria-label="${escapeHtmlAttr(doc.title)}" title="${escapeHtmlAttr(doc.title)}"></button>
   `).join("");
 
   lastRenderedActiveIdx = -1;
@@ -10006,39 +10426,61 @@ function formatInlineLatexHtml(text) {
     .replace(/\bI\(/g, "<i>I</i>(");
 }
 
-let conveyorPos = activeDocIndex;
-let lastRenderedActiveIdx = -1;
-let conveyorPauseUntil = 0;
-let manualTargetPos = null;
-
 function updateLockerPositions(dragOffsetPx = 0, forceMeta = false) {
-  const rowEl = document.getElementById("doc-locker-row");
-  const lockerDocs = getLockerDocs();
-  if (!rowEl || !lockerDocs.length) return;
+  const lockerDocs = cachedLockerDocs;
   const n = lockerDocs.length;
+  if (!lockerBayCache.length || !n) return;
 
   const dragStep = dragOffsetPx / 180;
   const effectivePos = (((conveyorPos - dragStep) % n) + n) % n;
   activeDocIndex = ((Math.round(effectivePos) % n) + n) % n;
 
-  rowEl.querySelectorAll(".locker__bay").forEach((bay) => {
-    const idx = Number(bay.dataset.docIdx);
-    let d = idx - effectivePos;
+  const smoothOffset = Math.sqrt(0.06);
+  const fadeEnd = n >= 4 ? Math.min(3.32, n / 2 - 0.1) : 3.5;
+  const fadeStart = n >= 4 ? Math.max(1.75, fadeEnd - 0.85) : 3.0;
+  const fadeSpan = Math.max(0.05, fadeEnd - fadeStart);
+
+  for (let i = 0; i < lockerBayCache.length; i++) {
+    const item = lockerBayCache[i];
+    let d = item.idx - effectivePos;
     if (n >= 3) {
       while (d > n / 2) d -= n;
       while (d < -n / 2) d += n;
     }
     const abs = Math.abs(d);
+    const smoothAbs = Math.sqrt(d * d + 0.06) - smoothOffset;
     const isAct = abs < 0.5;
-    bay.setAttribute("data-active", isAct ? "true" : "false");
-    bay.style.zIndex = String(100 - Math.round(abs * 10));
-    bay.style.visibility = abs > 3.45 ? "hidden" : "visible";
-    bay.style.transform = `translate3d(calc(var(--gap) * ${d.toFixed(3)}), 0, ${(-165 * abs).toFixed(1)}px) rotateY(${(15 * -d).toFixed(2)}deg)`;
-    const dimEl = bay.querySelector(".locker__dim");
-    const hazeEl = bay.querySelector(".locker__haze");
-    if (dimEl) dimEl.style.opacity = String(Math.min(0.35, abs * 0.08));
-    if (hazeEl) hazeEl.style.opacity = String(Math.min(0.72, abs * 0.2));
-  });
+    let op = 1;
+    if (n >= 4 && abs > fadeStart) {
+      const t = Math.min(1, (abs - fadeStart) / fadeSpan);
+      op = 1 - t * t * (3 - 2 * t);
+    }
+    const isVis = op > 0.01;
+    const zIdx = 200 - Math.round(abs * 100) + (isAct ? 25 : 0);
+
+    if (item.lastActive !== isAct) {
+      item.lastActive = isAct;
+      item.bay.setAttribute("data-active", isAct ? "true" : "false");
+    }
+    if (item.lastZ !== zIdx) {
+      item.lastZ = zIdx;
+      item.bay.style.zIndex = String(zIdx);
+    }
+    if (item.lastVisible !== isVis) {
+      item.lastVisible = isVis;
+      item.bay.style.visibility = isVis ? "visible" : "hidden";
+    }
+    item.bay.style.opacity = op.toFixed(3);
+
+    const x = d * cachedGapPx;
+    const y = smoothAbs * 4;
+    const z = -145 * smoothAbs;
+    const rotY = Math.max(-38, Math.min(38, -13 * d));
+    item.bay.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateY(${rotY.toFixed(2)}deg)`;
+
+    if (item.dimEl) item.dimEl.style.opacity = Math.min(0.18, smoothAbs * 0.06).toFixed(3);
+    if (item.hazeEl) item.hazeEl.style.opacity = Math.min(0.34, smoothAbs * 0.11).toFixed(3);
+  }
 
   if (activeDocIndex !== lastRenderedActiveIdx || forceMeta) {
     lastRenderedActiveIdx = activeDocIndex;
@@ -10124,8 +10566,8 @@ function renderFullDocLibrary() {
             <span class="code-pill">${doc.id} · ${doc.cat}</span>
             <span class="dl-status-pill ${canDl ? 'can-dl' : 'no-dl'}">${canDl ? `${ico("download")}<span>Cho phép tải</span>` : `${ico("lock")}<span>Chỉ xem</span>`}</span>
           </div>
-          <div style="display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:center;margin-top:10px">
-            <div class="doc-lib-thumb">${getDocMiniSvg(doc.svgType || "pdf_a4")}</div>
+          <div class="doc-lib-card__preview-row">
+            <div class="doc-lib-thumb">${getDocMiniSvg(resolveDocSvgVariant(doc))}</div>
             <div>
               <h4>${doc.title}</h4>
               <div style="color:var(--muted);font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px">${srcHtml}<span>· ${doc.pages || 4} trang</span></div>
@@ -10210,7 +10652,7 @@ document.getElementById("doc-pager-dots")?.addEventListener("click", (e) => {
   conveyorPauseUntil = performance.now() + 1400;
 });
 
-// Drag / Swipe / Click + Băng chuyền tự động (Auto-scroll Conveyor) trên kệ 3D
+// Drag / Swipe / Click + Hover-Pause Bounce + Băng chuyền tự động mượt mà trên kệ 3D
 (function initLockerInteractions() {
   const stage = document.getElementById("doc-locker-stage");
   if (!stage) return;
@@ -10219,72 +10661,170 @@ document.getElementById("doc-pager-dots")?.addEventListener("click", (e) => {
   let deltaX = 0;
   let dragStartPos = 0;
   let moved = false;
+  let justDragged = false;
+  let justDraggedTimer = 0;
   let lastFrameTime = performance.now();
-  const CONVEYOR_SPEED = 0.22; // ~0.22 ô/giây (~4.5 giây mỗi tài liệu, chậm vừa phải & mượt mà)
+  const CONVEYOR_SPEED = 0.24; // ~0.24 ô/giây — chuyển động đều, mượt mà và dễ quan sát
+
+  if (typeof IntersectionObserver === "function") {
+    const io = new IntersectionObserver((entries) => {
+      if (entries[0]) isLockerVisible = entries[0].isIntersecting;
+    }, { rootMargin: "160px 0px" });
+    io.observe(stage);
+  }
+
+  let resizeRaf = 0;
+  window.addEventListener("resize", () => {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      measureLockerGapPx();
+      updateLockerPositions(0, false);
+    });
+  }, { passive: true });
+
+  function syncStagePausedAttr() {
+    if (hoveredBayEl || focusedBayEl) {
+      stage.dataset.paused = "true";
+    } else {
+      delete stage.dataset.paused;
+    }
+  }
+
+  function setHoveredBay(bay) {
+    if (bay === hoveredBayEl) return;
+    if (hoveredBayEl) hoveredBayEl.classList.remove("is-hovered");
+    hoveredBayEl = bay || null;
+    if (hoveredBayEl) {
+      hoveredBayEl.classList.add("is-hovered");
+      currentSpeed = 0;
+      manualTargetPos = null;
+    } else {
+      conveyorPauseUntil = 0;
+    }
+    syncStagePausedAttr();
+  }
 
   function tickConveyor(now) {
     const dt = Math.min(0.08, Math.max(0, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
-    const lockerDocs = getLockerDocs();
-    const n = lockerDocs.length;
-    const pdfModal = document.getElementById("pdf-viewer-modal");
-    const isModalOpen = pdfModal && !pdfModal.hidden;
+    const n = cachedLockerDocs.length;
+    const pdfModalEl = document.getElementById("pdf-viewer-modal");
+    const isModalOpen = Boolean(pdfModalEl && !pdfModalEl.hidden);
+    const isReduced = Boolean(reducedMotionMq && reducedMotionMq.matches);
+    const isPausedByHover = Boolean(hoveredBayEl || focusedBayEl);
 
-    if (!pointerDown && n > 1 && !document.hidden && !isModalOpen) {
+    if (!pointerDown && n > 1 && !document.hidden && !isModalOpen && isLockerVisible) {
       if (manualTargetPos !== null) {
         const diff = manualTargetPos - conveyorPos;
-        if (Math.abs(diff) < 0.006) {
+        if (Math.abs(diff) < 0.004) {
           conveyorPos = (((manualTargetPos % n) + n) % n);
           manualTargetPos = null;
         } else {
-          conveyorPos += diff * Math.min(1, dt * 8.5);
+          const alpha = 1 - Math.exp(-9.5 * dt);
+          conveyorPos += diff * alpha;
         }
+        currentSpeed = 0;
         updateLockerPositions(0, false);
+      } else if (isPausedByHover || isReduced) {
+        currentSpeed = 0;
       } else if (now >= conveyorPauseUntil) {
-        conveyorPos = (conveyorPos + dt * CONVEYOR_SPEED) % n;
-        updateLockerPositions(0, false);
+        const easeAlpha = 1 - Math.exp(-6.5 * dt);
+        currentSpeed += (CONVEYOR_SPEED - currentSpeed) * easeAlpha;
+        if (currentSpeed > 0.0005) {
+          conveyorPos = (conveyorPos + dt * currentSpeed) % n;
+          updateLockerPositions(0, false);
+        }
+      } else {
+        currentSpeed = 0;
       }
+    } else {
+      currentSpeed = 0;
     }
     requestAnimationFrame(tickConveyor);
   }
   requestAnimationFrame(tickConveyor);
 
+  stage.addEventListener("pointerover", (e) => {
+    if (e.pointerType === "touch" || pointerDown) return;
+    setHoveredBay(e.target.closest(".locker__bay"));
+  });
+
+  stage.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch" || pointerDown) return;
+    setHoveredBay(e.target.closest(".locker__bay"));
+  });
+
+  stage.addEventListener("pointerleave", () => {
+    setHoveredBay(null);
+  });
+
+  stage.addEventListener("focusin", (e) => {
+    const bay = e.target.closest(".locker__bay");
+    if (!bay) return;
+    let isKbFocus = true;
+    try { isKbFocus = e.target.matches(":focus-visible"); } catch {}
+    if (!isKbFocus) return;
+    focusedBayEl = bay;
+    currentSpeed = 0;
+    manualTargetPos = null;
+    syncStagePausedAttr();
+  });
+
+  stage.addEventListener("focusout", (e) => {
+    const next = e.relatedTarget;
+    if (next && stage.contains(next) && next.closest(".locker__bay")) {
+      focusedBayEl = next.closest(".locker__bay");
+    } else {
+      focusedBayEl = null;
+      conveyorPauseUntil = 0;
+    }
+    syncStagePausedAttr();
+  });
+
+  window.addEventListener("blur", resetLockerHoverFocusState);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) resetLockerHoverFocusState();
+  });
+
   stage.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".locker__arrow")) return;
+    if (e.target.closest(".locker__nav, .locker__arrow")) return;
     pointerDown = true;
     moved = false;
+    justDragged = false;
     startX = e.clientX;
     deltaX = 0;
     dragStartPos = conveyorPos;
     manualTargetPos = null;
-    stage.setAttribute("data-dragging", "true");
+    currentSpeed = 0;
   });
 
   window.addEventListener("pointermove", (e) => {
     if (!pointerDown) return;
     deltaX = e.clientX - startX;
-    if (Math.abs(deltaX) > 6) moved = true;
-    const n = getLockerDocs().length || 1;
-    conveyorPos = (((dragStartPos - deltaX / 180) % n) + n) % n;
-    updateLockerPositions(0, false);
+    if (!moved && Math.abs(deltaX) > 6) {
+      moved = true;
+      setHoveredBay(null);
+      stage.setAttribute("data-dragging", "true");
+    }
+    if (moved) {
+      const n = cachedLockerDocs.length || 1;
+      conveyorPos = (((dragStartPos - deltaX / 180) % n) + n) % n;
+      updateLockerPositions(0, false);
+    }
   });
 
-  function endDrag(e) {
+  function endDrag() {
     if (!pointerDown) return;
     pointerDown = false;
     stage.removeAttribute("data-dragging");
-    conveyorPauseUntil = performance.now() + 650;
-    if (!moved && e) {
-      const cardBtn = e.target.closest("[data-doc-card]");
-      if (cardBtn) {
-        const clickedIdx = Number(cardBtn.dataset.docCard);
-        const lockerDocs = getLockerDocs();
-        conveyorPos = clickedIdx;
-        activeDocIndex = clickedIdx;
-        updateLockerPositions(0, true);
-        if (lockerDocs[clickedIdx]) {
-          handleDocOpenRequest(lockerDocs[clickedIdx]);
-        }
+    if (moved) {
+      justDragged = true;
+      clearTimeout(justDraggedTimer);
+      justDraggedTimer = setTimeout(() => { justDragged = false; }, 120);
+      conveyorPauseUntil = performance.now() + 650;
+      if (document.activeElement && stage.contains(document.activeElement)) {
+        try { document.activeElement.blur(); } catch {}
       }
     }
     deltaX = 0;
@@ -10293,11 +10833,34 @@ document.getElementById("doc-pager-dots")?.addEventListener("click", (e) => {
   window.addEventListener("pointerup", endDrag);
   window.addEventListener("pointercancel", endDrag);
 
+  stage.addEventListener("click", (e) => {
+    if (justDragged) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    const cardBtn = e.target.closest("[data-doc-card]");
+    if (!cardBtn) return;
+    const clickedIdx = Number(cardBtn.dataset.docCard);
+    const lockerDocs = cachedLockerDocs.length ? cachedLockerDocs : getLockerDocs();
+    if (!lockerDocs[clickedIdx]) return;
+    conveyorPos = clickedIdx;
+    activeDocIndex = clickedIdx;
+    manualTargetPos = null;
+    currentSpeed = 0;
+    updateLockerPositions(0, true);
+    resetLockerHoverFocusState();
+    if (document.activeElement && stage.contains(document.activeElement)) {
+      try { document.activeElement.blur(); } catch {}
+    }
+    handleDocOpenRequest(lockerDocs[clickedIdx]);
+  });
+
   stage.addEventListener("keydown", (e) => {
-    const lockerDocs = getLockerDocs();
+    const lockerDocs = cachedLockerDocs.length ? cachedLockerDocs : getLockerDocs();
     if (e.key === "ArrowLeft") { e.preventDefault(); stepLocker(-1); }
     else if (e.key === "ArrowRight") { e.preventDefault(); stepLocker(1); }
-    else if (e.key === "Enter" || e.key === " ") {
+    else if ((e.key === "Enter" || e.key === " ") && !e.target.closest("[data-doc-card]")) {
       e.preventDefault();
       if (lockerDocs[activeDocIndex]) handleDocOpenRequest(lockerDocs[activeDocIndex]);
     }
@@ -10724,6 +11287,7 @@ window.addEventListener("popstate", () => {
 
 function openProtectedPdfViewer(doc) {
   if (!doc) return;
+  if (typeof resetLockerHoverFocusState === "function") resetLockerHoverFocusState();
   if (!isStudentAuthorizedForDocs()) {
     openStudentDocLoginModal({ type: "view", doc });
     return;
